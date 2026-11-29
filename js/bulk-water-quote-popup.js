@@ -1,6 +1,6 @@
 (function () {
     if (document.getElementById('bwt-quote-popup-btn')) return;
-    const SCRIPT_VERSION = 'v11';
+    const SCRIPT_VERSION = 'v12';
     console.log('BWT quote pop-up script ' + SCRIPT_VERSION + ' loaded');
 
     // ---- Config ----
@@ -145,10 +145,10 @@
     // ---- Fill the FAF Estimate number field (found by its label, like the
     // other scripts do, since Cognito renumbers its internal ids) ----
     function normalizeLabelText(text) {
-        return (text || '').replace(/\s+/g, ' ').replace(/[\*:\s]+$/, '').trim().toLowerCase();
+        return (text || '').replace(/\s+/g, ' ').replace(/\(required\)/gi, '').replace(/[\*:\s]+$/, '').trim().toLowerCase();
     }
 
-    const FIELD_SELECTOR = 'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), textarea';
+    const FIELD_SELECTOR = 'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), textarea, select';
 
     function inputForLabel(label) {
         // 1. the label's own "for" link
@@ -170,6 +170,8 @@
         return null;
     }
 
+    const missingLogged = {};
+
     function findInputByLabelText(labelText) {
         const target = normalizeLabelText(labelText);
         const labels = Array.from(document.querySelectorAll('label.cog-label, label'));
@@ -183,8 +185,11 @@
                 }
             }
         }
-        console.log('BWT quote: no input found for label "' + labelText + '". Labels on page:',
-            labels.map((l) => JSON.stringify(l.textContent.trim())));
+        if (!missingLogged[labelText]) {   // log once per label so the console isn't flooded
+            missingLogged[labelText] = true;
+            console.log('BWT quote: no input found for label "' + labelText + '". Labels on page:',
+                labels.map((l) => JSON.stringify(l.textContent.trim())));
+        }
         return null;
     }
 
@@ -229,6 +234,8 @@
 
         if (rate === null) {
             toast('Address added. Outside the rate schedule, so the ' + RATE_LABEL + ' is blank - quote manually', true);
+        } else if (d.over && rateSet) {
+            toast('Outside the 150 km range: ' + RATE_LABEL + ' set to $' + rate.toFixed(2) + ' (the top rate only). Please calculate the extra manually', true);
         } else if (!rateSet) {
             toast('Address added, but the "' + RATE_LABEL + '" field was not found on this page (script ' + SCRIPT_VERSION + ')', true);
         } else {
@@ -334,6 +341,8 @@
             toast(status === 'OUTSIDE'
                 ? 'Outside the rate schedule - enter the ' + RATE_LABEL + ' by hand'
                 : "Couldn't work out a " + RATE_LABEL + ' for that address - enter it by hand', true);
+        } else if (status === 'OVER') {
+            toast('Outside the 150 km range: ' + RATE_LABEL + ' set to $' + next + ' (the top rate only). Please calculate the extra manually', true);
         } else {
             toast(RATE_LABEL + ' set to $' + next + ' from the Delivery Address');
         }
