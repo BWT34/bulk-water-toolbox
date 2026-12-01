@@ -431,11 +431,11 @@
   }
 
   // roadworks on the near verge in daylight: warning sign, cones, a digging worker, a labourer and a STOP/GO controller
-  const WORKS_SECONDS = 60;       // a roadworks site comes along about this often (daylight only)
+  const WORKS_GAP_MIN = 75, WORKS_GAP_MAX = 150;   // seconds of quiet road after one roadworks site has gone, before the next may start (daylight only)
   let works = null, worksTimer = params.has('works') ? 800 : 25000;
   function updateWorks(dt, v, light) {
     worksTimer -= dt;
-    if (!works && !broke && worksTimer <= 0 && light.day > 0.7) { works = { x: W + 60 * s, arr: 720 * s }; worksTimer = WORKS_SECONDS * 1000 * (0.7 + Math.random() * 0.6); }
+    if (!works && !broke && worksTimer <= 0 && light.day > 0.7) { works = { x: W + 60 * s, arr: 720 * s }; worksTimer = Infinity; }      // the gap is timed from when this site has left the screen, so sites can't arrive back to back
     if (!works) return;
     works.x -= v * 1.35 * dt / 1000;
     // works.arr: how far right of its parking spot the repair crew's convoy still is (it drives in from off-screen)
@@ -450,7 +450,7 @@
       if (lk.amt > 0.03) { lk.acc += dt / 1000 * 230 * lk.amt; while (lk.acc >= 1) { lk.acc--; lk.p.push({ ox: (Math.random() - .5) * 10 * s, h: 0, vx: (Math.random() - .5) * 120 * s, vh: (640 + Math.random() * 260) * s * (0.6 + 0.4 * lk.amt), r: (2.2 + Math.random() * 2.4) * s }); } }
       for (let i = lk.p.length - 1; i >= 0; i--) { const q = lk.p[i]; q.ox += q.vx * dt / 1000; q.h += q.vh * dt / 1000; q.vh -= g; if (q.h < 0) lk.p.splice(i, 1); }
     }
-    if (works.x + 980 * s < -80 * s) works = null;
+    if (works.x + 980 * s < -80 * s) { works = null; worksTimer = (WORKS_GAP_MIN + Math.random() * (WORKS_GAP_MAX - WORKS_GAP_MIN)) * 1000; }
   }
   function windLean(x, y, amt) { ctx.translate(x, y); ctx.transform(1, 0, amt, 1, 0, 0); ctx.translate(-x, -y); }   // shear about the base so things lean downwind (left)
   function gustLean(x, base, flut) { return windAmt * (base + Math.sin(performance.now() * 0.0065 + x * 0.013) * flut); }
