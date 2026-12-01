@@ -74,8 +74,8 @@
     // ---- Find any field's actual input by its visible label text
     // (robust against CognitoForms renumbering internal field IDs) ----
     function normalizeLabelText(text) {
-        return (text || '').replace(/[\*:\s]+$/, '').trim().toLowerCase();
-    }
+    return (text || '').replace(/\(required\)/gi, '').replace(/[\*:\s]+$/, '').trim().toLowerCase();
+}
 
     function findInputByLabelText(labelText) {
 

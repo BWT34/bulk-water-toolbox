@@ -190,10 +190,11 @@
     if (!pendingReply) return;
     const r = pendingReply; pendingReply = null;
     if (r.source) r.source.postMessage({ type: 'bwt-quote-result', id: r.id, text: r.text,
-      rate: status === 'OK' ? lastRate : null, status: status }, location.origin);
+      rate: (status === 'OK' || status === 'OVER') ? lastRate : null, status: status }, location.origin);
   }
   let lastAddr = null; // address parts from the latest quote
   let lastRate = null; // band rate from the latest quote (null when outside the schedule)
+  let lastOver = false; // true when the latest quote is over the top of the schedule (rate is the top band's)
 
   let ac = null;       // Google's address suggestion element, once available
   let selected = null; // the suggestion the user picked: { id, formatted, components }
@@ -202,8 +203,9 @@
 
   function bandIndex(rtKm) {
     for (let i = 0; i < BANDS.length; i++) if (rtKm <= BANDS[i].max) return i;
-    return -1; // outside the schedule
+    return BANDS.length - 1; // over the schedule: use the top band's rate (flagged as over range in showQuote)
   }
+  function isOverRange(rtKm) { return rtKm > BANDS[BANDS.length - 1].max; }
 
   function bandLabel(i) {
     const lo = i === 0 ? 0 : BANDS[i - 1].max;
@@ -285,7 +287,7 @@
   $('orderBtn').addEventListener('click', (e) => {
     if (!EMBEDDED) return;               // normal page: the link just opens the order page
     e.preventDefault();
-    if (lastAddr) window.parent.postMessage({ type: 'bwt-quote-address', address: lastAddr, rate: lastRate }, location.origin);
+    if (lastAddr) window.parent.postMessage({ type: 'bwt-quote-address', address: lastAddr, rate: lastRate, over: lastOver }, location.origin);
   });
 
   function setOrderLink(addr, rtKm) {
@@ -311,6 +313,7 @@
 
   function showError(msg) {
     $('orderBtn').style.display = 'none';
+    lastOver = false;
     result.style.display = EMBEDDED ? 'flex' : 'block';
     $('rateText').textContent = '';
     $('rtKm').textContent = $('bandText').textContent = $('basedOn').textContent = '';
@@ -325,15 +328,19 @@
     result.style.display = EMBEDDED ? 'flex' : 'block';
     notes.innerHTML = '';
     $('slRow').style.display = 'none';
+    lastOver = isOverRange(rtKm);
     setOrderLink(addr, rtKm);
     $('rtKm').textContent = rtKm.toFixed(1) + ' km';
     $('basedOn').textContent = label;
 
     const i = bandIndex(rtKm);
-    if (i === -1) {
-      $('rateText').textContent = '';
-      $('bandText').textContent = 'Over ' + BANDS[BANDS.length - 1].max + ' km';
-      addNote('Outside the rate schedule (over ' + BANDS[BANDS.length - 1].max + ' km round trip). Quote this one manually.', 'bad');
+    if (isOverRange(rtKm)) {
+      // Over the top of the schedule: show the highest rate with a "+" and tell the user to work out the rest by hand
+      const topMax = BANDS[BANDS.length - 1].max;
+      $('rateText').textContent = money(BANDS[i].rate) + '+';
+      $('bandText').textContent = 'Over ' + topMax + ' km';
+      addNote('Outside the ' + topMax + ' km range of the schedule. ' + money(BANDS[i].rate) + ' is the ' + topMax + ' km rate only. Please calculate the extra for the additional distance manually.', 'bad');
+      if (areaOnly) addNote('Area only – measured to the centre of that area, so this is approximate. Get the street address for a firmer figure.', 'warn');
       return;
     }
 
@@ -518,7 +525,7 @@
           ? addressFromComponents(sel.components, areaOnly)
           : parseAddress((response.destinationAddresses || [])[0], areaOnly);
         showQuote((el.distance.value / 1000) * 2, typed, addr, areaOnly);
-        afterQuote(lastRate === null ? 'OUTSIDE' : 'OK');
+        afterQuote(lastRate === null ? 'OUTSIDE' : (lastOver ? 'OVER' : 'OK'));
         updateMap(sel && sel.location ? Promise.resolve(toLatLng(sel.location)) : locate(textDest));
       });
     };
@@ -564,7 +571,7 @@
         const el = status === 'OK' ? response.rows[0].elements[0] : null;
         if (!el || el.status !== 'OK') { reply(null, status === 'OK' ? el.status : status); return; }
         const bi = bandIndex((el.distance.value / 1000) * 2);
-        reply(bi === -1 ? null : BANDS[bi].rate, bi === -1 ? 'OUTSIDE' : 'OK');
+        reply(BANDS[bi].rate, isOverRange((el.distance.value / 1000) * 2) ? 'OVER' : 'OK');
       });
     };
     attempt();
