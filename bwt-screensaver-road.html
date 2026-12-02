@@ -1997,7 +1997,7 @@
   // ---------- the flat-deck truck carrying the (orange) excavator, drawn from the photo ----------
   const FLAT_LEN = 590, FLAT_CHANCE = 0.25;
   const VAN_LEN = 410, VAN_CHANCE = 0.25;                        // the white Ford Transit: a quick little van that overtakes the trucks' pace on the far side
-  const TOWER_LEN = 590, TOWER_CHANCE = 0.15;                  // the Bulk Water 4x4 tower-services truck (?tower to see it often)
+  const TOWER_LEN = 490, TOWER_CHANCE = 0.15;                  // the Bulk Water 4x4 tower-services truck (?tower to see it often)
   const KIND_LEN = k => k === 'tower' ? TOWER_LEN : k === 'van' ? VAN_LEN : k === 'hydro' ? HYDRO_LEN : k === 'flat' ? FLAT_LEN : MILK_LEN;
   const KIND_CAB = k => k === 'tower' ? 496 : k === 'van' ? 300 : k === 'hydro' ? 548 : k === 'flat' ? 520 : 590;
   function pickKind() {                                          // which oncoming truck comes next
@@ -2065,7 +2065,7 @@
 
   // ---------- the Bulk Water 4x4 tower-services truck (oncoming): cab-over 4x4, teal tank, pumps and hose reel on the back. Faces left; local x: 0 = rear, 280 = front ----------
   function drawTowerTruck(xr, yG, t, light) {
-    const night = light.night, K = 2.1, rot = (wd !== null ? wd : sc * 0.7) / (25 * K * s * TM);
+    const night = light.night, K = 1.75, rot = (wd !== null ? wd : sc * 0.7) / (25 * K * s * TM);
     const bounce = Math.sin(t * 0.014 + 2) * 0.9 + Math.sin(t * 0.0047) * 0.5;
     ctx.save(); ctx.translate(xr, yG + bounce * s * .7); ctx.scale(-s * TM * K, s * TM * K);
     ctx.fillStyle = 'rgba(0,0,0,.26)'; ctx.beginPath(); ctx.ellipse(140, 2, 152, 6, 0, 0, 7); ctx.fill();
@@ -2172,7 +2172,7 @@
   const pylonStopX = () => pylon && pylon.work ? pylon.x - 230 * s * 0.8 - TOWER_LEN * s * TM * 0.85 : null;       // where the tower truck's front stops: its rear (and hose reel) ends up just short of the tower
   function startPylon(light) {
     if (factory || paddock || milkX !== null || radar || signs.some(g => g.name)) { pylonTimer = 1500; return; }     // never with a factory or paddock, and wait for a clear lane
-    pylon = { x: W + 60 * s + (PYL_D + 700 * 0.87) * s * 0.8, work: light.day > 0.7 };      // the line enters from the right, its first tower still off-screen; the crew only works on it in daylight
+    pylon = { x: W + 60 * s + (PYL_D + 700 * 0.87) * s * 0.8, work: light.day > 0.7, sc0: sc };      // the line enters from the right, its first tower still off-screen; the crew only works on it in daylight
     pylonTimer = Infinity;                                  // the gap is timed from when this line has left the screen
     if (pylon.work) pullMilk(pylonStopX());
   }
@@ -2225,15 +2225,18 @@
     }
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     // at each end the line turns away and heads off into the distance: smaller, fainter towers climbing toward a vanishing point behind the hills
+    // each far tower is pinned to its hill layer: it scrolls at that layer's speed, so it stays planted on the same spot of the ridge
+    const run = sc - pylon.sc0, fadeEnd = clamp((X(2) + 300 * s) / (300 * s), 0, 1);
     [[-1, -1], [2, 1]].forEach(([i, dir]) => {
-      let prev = { gx: X(i), gy: base, kk: k };
+      let prev = { gx: X(i), gy: base, kk: k, a: 1 };
       [0.4, 0.62, 0.77, 0.87].forEach((f, j) => {
-        const gx = X(i) + dir * 700 * k * f, HL = layers[f < 0.7 ? 2 : 1], cur = { gx, gy: ridge(HL, gx + sc * HL.f) + 2 * k, kk: k * (1 - f) };      // each one stands on the ridge of the hills behind
-        wires(prev, cur, 1 - 0.18 * j);
-        ctx.save(); ctx.globalAlpha = 1 - 0.2 * j; pylTower(cur.gx, cur.gy, cur.kk, n, t, i, col, colD, false); ctx.restore();
+        const HL = layers[f < 0.7 ? 2 : 1], gx = X(i) + dir * 700 * k * f + run * (FAR_PARALLAX - HL.f);
+        const a = clamp(dir * (gx - X(i)) / (120 * s), 0, 1) * fadeEnd;                 // only show it once it sits beyond its neighbour
+        const cur = { gx, gy: ridge(HL, gx + sc * HL.f) + 2 * k, kk: k * (1 - f), a };
+        const wa = Math.min(prev.a, a); if (wa > 0.01) wires(prev, cur, (1 - 0.18 * j) * wa);
+        if (a > 0.01) { ctx.save(); ctx.globalAlpha = (1 - 0.2 * j) * a; pylTower(cur.gx, cur.gy, cur.kk, n, t, i, col, colD, false); ctx.restore(); }
         prev = cur;
       });
-      { const gx = X(i) + dir * 700 * k, HL = layers[1]; wires(prev, { gx, gy: ridge(HL, gx + sc * HL.f), kk: k * 0.04 }, 0.3); }        // the last of the wires fades out behind the hills
     });
     for (let i = -1; i <= 1; i++) wires({ gx: X(i), gy: base, kk: k }, { gx: X(i + 1), gy: base, kk: k }, 1);
     for (let i = -1; i <= 2; i++) pylTower(X(i), base, k, n, t, i, col, colD, true);
@@ -2241,6 +2244,11 @@
     if (pylon.work) drawCrew(t, light);
   }
   // ---------- the line crew parked beside the tower: a van, a ute, cones and four men in hi-vis (plain livery, no company branding) ----------
+  function crewLabel(cx, cy, size, n) {            // plain "LINE SERVICES" lettering (read correctly although the vehicle is mirrored)
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(-1, 1); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = rgb(mix([28, 44, 70], [150, 165, 190], n)); ctx.font = '800 ' + size + 'px Arial, sans-serif';
+    ctx.fillText('LINE', 0, -size * 0.6); ctx.fillText('SERVICES', 0, size * 0.65); ctx.restore();
+  }
   function crewVan(xr, gy, kk, n, t) {            // faces left; xr = rear end; local x runs rear 0 -> front 200
     ctx.save(); ctx.translate(xr, gy); ctx.scale(-kk, kk);
     ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(100, 1, 104, 5, 0, 0, 7); ctx.fill();
@@ -2254,7 +2262,7 @@
     ctx.strokeStyle = '#2b2f36'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(10, -97); ctx.lineTo(10, -94); ctx.moveTo(130, -97); ctx.lineTo(130, -94); ctx.stroke();   // roof rack with a ladder
     ctx.fillStyle = '#9aa4b0'; ctx.fillRect(4, -102, 134, 3.5); ctx.fillRect(4, -108, 134, 3.5); ctx.fillStyle = '#c8ced6'; for (let x = 12; x < 134; x += 12) ctx.fillRect(x, -108, 2, 9);
     ctx.fillStyle = (Math.sin(t * 0.011) > 0) ? '#ffb300' : '#8a5e00'; ctx.beginPath(); ctx.roundRect(150, -99, 22, 5, 2); ctx.fill();      // amber beacon
-    ctx.fillStyle = '#2a2f36'; ctx.fillRect(194, -34, 8, 8); ctx.fillStyle = n > 0.3 ? '#fff6c8' : '#e8ecf0'; ctx.fillRect(194, -52, 5, 8); ctx.fillStyle = '#c42020'; ctx.fillRect(0, -62, 3, 12);
+    ctx.fillStyle = '#2a2f36'; ctx.fillRect(194, -34, 8, 8); ctx.fillStyle = n > 0.3 ? '#fff6c8' : '#e8ecf0'; ctx.fillRect(194, -52, 5, 8); ctx.fillStyle = '#c42020'; ctx.fillRect(0, -62, 3, 12); crewLabel(33, -68, 12, n);
     ctx.fillStyle = '#0e1217'; [40, 156].forEach(cx => { ctx.beginPath(); ctx.arc(cx, -26, 22, Math.PI, 0); ctx.fill(); });
     [40, 156].forEach(cx => { ctx.fillStyle = '#12161b'; ctx.beginPath(); ctx.arc(cx, -17, 17, 0, 7); ctx.fill(); ctx.fillStyle = '#c8ced6'; ctx.beginPath(); ctx.arc(cx, -17, 8, 0, 7); ctx.fill(); ctx.fillStyle = '#5b636d'; ctx.beginPath(); ctx.arc(cx, -17, 3, 0, 7); ctx.fill(); });
     if (n > 0.3 && Math.sin(t * 0.011) > 0) { ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(161, -97, 1, 161, -97, 30); g.addColorStop(0, 'rgba(255,170,30,.8)'); g.addColorStop(1, 'rgba(255,150,20,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(161, -97, 30, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
@@ -2272,7 +2280,7 @@
     ctx.strokeStyle = 'rgba(60,70,80,.5)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(133, -84); ctx.lineTo(133, -30); ctx.moveTo(40, -76); ctx.lineTo(40, -30); ctx.stroke();
     ctx.fillStyle = '#9aa4b0'; ctx.fillRect(4, -84, 140, 3.5); ctx.fillRect(4, -90, 140, 3.5); ctx.fillStyle = '#c8ced6'; for (let x = 12; x < 144; x += 12) ctx.fillRect(x, -90, 2, 9);
     ctx.strokeStyle = '#2b2f36'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(20, -84); ctx.lineTo(20, -78); ctx.moveTo(120, -84); ctx.lineTo(120, -86); ctx.stroke();
-    ctx.fillStyle = '#2a2f36'; ctx.fillRect(188, -34, 8, 8); ctx.fillStyle = n > 0.3 ? '#fff6c8' : '#e8ecf0'; ctx.fillRect(188, -50, 5, 8); ctx.fillStyle = '#c42020'; ctx.fillRect(0, -58, 3, 12);
+    ctx.fillStyle = '#2a2f36'; ctx.fillRect(188, -34, 8, 8); ctx.fillStyle = n > 0.3 ? '#fff6c8' : '#e8ecf0'; ctx.fillRect(188, -50, 5, 8); ctx.fillStyle = '#c42020'; ctx.fillRect(0, -58, 3, 12); crewLabel(66, -64, 12, n);
     ctx.fillStyle = '#0e1217'; [36, 152].forEach(cx => { ctx.beginPath(); ctx.arc(cx, -26, 22, Math.PI, 0); ctx.fill(); });
     [36, 152].forEach(cx => { ctx.fillStyle = '#12161b'; ctx.beginPath(); ctx.arc(cx, -17, 17, 0, 7); ctx.fill(); ctx.fillStyle = '#c8ced6'; ctx.beginPath(); ctx.arc(cx, -17, 8, 0, 7); ctx.fill(); ctx.fillStyle = '#5b636d'; ctx.beginPath(); ctx.arc(cx, -17, 3, 0, 7); ctx.fill(); });
     ctx.restore();
@@ -2683,7 +2691,7 @@
         const ms2 = milkStop, hamt = ms2.state === 'wait' ? Math.min(1, ms2.wait / 800) : 1 - ms2.ramp / 0.22, k0 = s * TM;
         let p0 = null;
         if (ms2.dest === 'pylon' && pylon) {                                          // tower crew: hose from the truck's reel to the man with the water blaster
-          const kk = s * 0.8, gy = roadTop() - 2 * s, wx = pylon.x - 150 * kk, reel = { x: frontX + (milkX - 46 * 2.1 * k0 - frontX) * scp, y: yM - 80 * 2.1 * k0 * scp };
+          const kk = s * 0.8, gy = roadTop() - 2 * s, wx = pylon.x - 150 * kk, reel = { x: frontX + (milkX - 46 * 1.75 * k0 - frontX) * scp, y: yM - 80 * 1.75 * k0 * scp };
           drawHose({ x: wx - 4 * s, y: gy - 40 * s }, reel, yPk, hamt, s);
           drawBlaster(t, wx, gy, pylon.x, kk, hamt);
         } else if (ms2.dest === 'factory' && factory) { const kf = s * 0.9; p0 = { x: factory.x + 426 * kf, y: roadTop() - 4 * s - 26 * kf }; }
