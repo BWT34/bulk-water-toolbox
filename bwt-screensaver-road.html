@@ -362,7 +362,7 @@
     if (milkX !== null) radarDecided = false;
     else if (!radarDecided && !radar && milkTimer <= radarLead(vNomG)) {
       radarDecided = true;
-      if (!kidGroup && (params.has('radar') || (!factory && !paddock && Math.random() < RADAR_CHANCE)))   // no speed check while a factory or paddock is in view: that tanker is there to stop and load
+      if (!kidGroup && (params.has('radar') || (!factory && !paddock && !pylon && Math.random() < RADAR_CHANCE)))   // no speed check while a factory or paddock is in view: that tanker is there to stop and load
        radar = { x: W + 300 * s, kmh: 100, seen: -1 };
     }
     if (!radar) return;
@@ -941,7 +941,7 @@
     if (milkHeld) { milkHeld = false; return false; }
     if (radar) return false;                                    // a speed check is set up for this truck: it drives straight through, no stopping
     const g = Math.max(1, FAR_PARALLAX * vNomG), edge = W - 40 * s, waits = [];
-    [factory ? factoryStopX() : null, paddock ? paddockStopX() : null].forEach(T => { if (T !== null && T >= edge && T < W + 900 * s) waits.push((T - edge) / g * 1000 + 300); });
+    [factory ? factoryStopX() : null, paddock ? paddockStopX() : null, pylon ? pylonStopX() : null].forEach(T => { if (T !== null && T >= edge && T < W + 900 * s) waits.push((T - edge) / g * 1000 + 300); });
     if (!waits.length) return false;
     milkHeld = true; milkTimer = Math.min.apply(null, waits);
     return true;
@@ -954,7 +954,7 @@
   let lastSite = null;              // 'factory' or 'paddock': whichever came last, so the two alternate and tankers get to drop off as well as pick up
   function updateFactory(dt, v) {
     factoryTimer -= dt;
-    if (!factory && factoryTimer <= 0 && (paddock || milkX !== null || signs.some(g => g.name))) factoryTimer = 1500;      // never on screen together, and wait for a clear lane so a tanker can come for this one
+    if (!factory && factoryTimer <= 0 && (paddock || pylon || milkX !== null || signs.some(g => g.name))) factoryTimer = 1500;      // never on screen together, and wait for a clear lane so a tanker can come for this one
     if (!factory && factoryTimer <= 0 && lastSite === 'factory') { factoryTimer = 2000; paddockTimer = Math.min(paddockTimer, 3000); }   // the sites take turns: a paddock is due next
     if (!factory && factoryTimer <= 0) { lastSite = 'factory'; factory = { x: W + 260 * s }; pushSiteSign('Seaview', 'Bulk milk delivered'); pullMilk(factoryStopX()); factoryTimer = FACTORY_SECONDS * 1000 * (0.7 + Math.random() * 0.6); }
     if (!factory) return;
@@ -1018,7 +1018,7 @@
   const paddockStopX = () => paddock ? paddock.x - 40 * s - MILK_LEN * s * TM * 0.85 : null;                 // ...and to the left of the paddock
   let milkStop = null;
   function startPaddock() {
-    if (factory || milkX !== null || signs.some(g => g.name)) { paddockTimer = 1500; return; }      // never on screen together, and wait for a clear lane: try again shortly
+    if (factory || pylon || milkX !== null || signs.some(g => g.name)) { paddockTimer = 1500; return; }      // never on screen together, and wait for a clear lane: try again shortly
     if (lastSite === 'paddock') { paddockTimer = 2000; factoryTimer = Math.min(factoryTimer, 3000); return; }   // the sites take turns: the factory is due next
     lastSite = 'paddock';
     const cows = [];
@@ -1997,14 +1997,17 @@
   // ---------- the flat-deck truck carrying the (orange) excavator, drawn from the photo ----------
   const FLAT_LEN = 590, FLAT_CHANCE = 0.25;
   const VAN_LEN = 410, VAN_CHANCE = 0.25;                        // the white Ford Transit: a quick little van that overtakes the trucks' pace on the far side
-  const KIND_LEN = k => k === 'van' ? VAN_LEN : k === 'hydro' ? HYDRO_LEN : k === 'flat' ? FLAT_LEN : MILK_LEN;
-  const KIND_CAB = k => k === 'van' ? 300 : k === 'hydro' ? 548 : k === 'flat' ? 520 : 590;
+  const TOWER_LEN = 590, TOWER_CHANCE = 0.15;                  // the Bulk Water 4x4 tower-services truck (?tower to see it often)
+  const KIND_LEN = k => k === 'tower' ? TOWER_LEN : k === 'van' ? VAN_LEN : k === 'hydro' ? HYDRO_LEN : k === 'flat' ? FLAT_LEN : MILK_LEN;
+  const KIND_CAB = k => k === 'tower' ? 496 : k === 'van' ? 300 : k === 'hydro' ? 548 : k === 'flat' ? 520 : 590;
   function pickKind() {                                          // which oncoming truck comes next
     if (params.has('van')) return 'van';
+    if (params.has('tower')) return 'tower';
     if (params.has('flat')) return 'flat';
     if (params.has('hydro')) return 'hydro';
     if (params.has('milk')) return 'milk';
-    if (Math.random() < (radar ? 0.5 : VAN_CHANCE)) return 'van';      // far more likely when there's a speed check set up: it has a radar detector
+    if (Math.random() < (radar ? 0.5 : VAN_CHANCE)) return 'van';
+    if (Math.random() < TOWER_CHANCE) return 'tower';      // far more likely when there's a speed check set up: it has a radar detector
     const r = Math.random();
     return r < FLAT_CHANCE ? 'flat' : r < FLAT_CHANCE + HYDRO_CHANCE * 0.75 ? 'hydro' : 'milk';
   }
@@ -2056,6 +2059,214 @@
       ctx.globalCompositeOperation = 'lighter';
       const g = ctx.createRadialGradient(198, -42, 1, 198, -42, 60); g.addColorStop(0, 'rgba(255,240,170,' + (0.7 * night).toFixed(2) + ')'); g.addColorStop(1, 'rgba(255,240,170,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(198, -42, 60, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.restore();
+  }
+
+  // ---------- the Bulk Water 4x4 tower-services truck (oncoming): cab-over 4x4, teal tank, pumps and hose reel on the back. Faces left; local x: 0 = rear, 280 = front ----------
+  function drawTowerTruck(xr, yG, t, light) {
+    const night = light.night, K = 2.1, rot = (wd !== null ? wd : sc * 0.7) / (25 * K * s * TM);
+    const bounce = Math.sin(t * 0.014 + 2) * 0.9 + Math.sin(t * 0.0047) * 0.5;
+    ctx.save(); ctx.translate(xr, yG + bounce * s * .7); ctx.scale(-s * TM * K, s * TM * K);
+    ctx.fillStyle = 'rgba(0,0,0,.26)'; ctx.beginPath(); ctx.ellipse(140, 2, 152, 6, 0, 0, 7); ctx.fill();
+    // chassis rails
+    ctx.fillStyle = '#1a2129'; ctx.fillRect(6, -52, 268, 10);
+    ctx.fillStyle = '#2a63c2'; ctx.fillRect(14, -45, 232, 3);
+    // hose reel and pump frame at the back
+    ctx.strokeStyle = '#1f62d0'; ctx.lineWidth = 3; ctx.strokeRect(20, -110, 54, 62);
+    ctx.fillStyle = '#143f93'; ctx.fillRect(18, -50, 58, 5);
+    const rg = ctx.createRadialGradient(44, -82, 3, 46, -80, 27); rg.addColorStop(0, '#4f93f0'); rg.addColorStop(1, '#1a55bd');
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(46, -80, 27, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#0c3380'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.fillStyle = '#0c2a6b'; ctx.beginPath(); ctx.arc(46, -80, 19, 0, 7); ctx.fill();          // coiled hose
+    ctx.strokeStyle = '#2f5fc4'; ctx.lineWidth = 1.3; for (let r = 7; r <= 17; r += 3.4) { ctx.beginPath(); ctx.arc(46, -80, r, 0, 7); ctx.stroke(); }
+    ctx.fillStyle = '#c9d2dc'; ctx.beginPath(); ctx.arc(46, -80, 5, 0, 7); ctx.fill();
+    ctx.fillStyle = '#c8221c'; ctx.beginPath(); ctx.roundRect(4, -72, 28, 26, 3); ctx.fill();    // red pump engine
+    ctx.fillStyle = '#16191e'; ctx.fillRect(6, -77, 24, 6); ctx.fillStyle = '#b8c0c9'; ctx.fillRect(10, -68, 9, 12);
+    ctx.fillStyle = '#2a2f36'; ctx.beginPath(); ctx.arc(26, -60, 4, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#15181d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(32, -58); ctx.bezierCurveTo(52, -50, 64, -46, 80, -52); ctx.stroke();   // suction hose
+    // teal water tank
+    const tg = ctx.createLinearGradient(0, -126, 0, -48); tg.addColorStop(0, '#68d6e2'); tg.addColorStop(.45, '#28b0c4'); tg.addColorStop(1, '#0f8196');
+    ctx.fillStyle = tg; ctx.beginPath(); ctx.roundRect(72, -122, 104, 74, 11); ctx.fill();   // squarish poly tank
+    ctx.strokeStyle = 'rgba(8,70,84,.6)'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.strokeStyle = 'rgba(8,80,96,.45)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(98, -121); ctx.lineTo(98, -50); ctx.moveTo(124, -121); ctx.lineTo(124, -50); ctx.moveTo(150, -121); ctx.lineTo(150, -50); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.beginPath(); ctx.roundRect(80, -115, 88, 6, 3); ctx.fill();
+    ctx.fillStyle = '#1b8fa3'; ctx.beginPath(); ctx.ellipse(124, -123, 18, 5, 0, 0, 7); ctx.fill();   // filler lid
+    ctx.strokeStyle = '#0c6677'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#3cc3d4'; ctx.beginPath(); ctx.ellipse(124, -124, 12, 3, 0, 0, 7); ctx.fill();
+    // pipework under the tank and the machinery bay behind the cab
+    ctx.fillStyle = '#242a31'; ctx.beginPath(); ctx.roundRect(78, -56, 90, 10, 3); ctx.fill();
+    ctx.fillStyle = '#c1c9d2'; [92, 112, 134, 152].forEach(x => { ctx.beginPath(); ctx.arc(x, -51, 3.2, 0, 7); ctx.fill(); });
+    ctx.fillStyle = '#1d2229'; ctx.beginPath(); ctx.roundRect(166, -84, 26, 40, 3); ctx.fill();
+    ctx.strokeStyle = '#8a95a2'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(170, -70); ctx.lineTo(188, -70); ctx.moveTo(170, -58); ctx.lineTo(188, -58); ctx.stroke();
+    ctx.strokeStyle = '#14171c'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';     // exhaust snorkel behind the cab
+    ctx.beginPath(); ctx.moveTo(180, -48); ctx.lineTo(180, -120); ctx.lineTo(174, -127); ctx.stroke(); ctx.lineCap = 'butt';
+    // water pump slung under the chassis frame, between the wheels
+    ctx.fillStyle = '#242a31'; ctx.fillRect(104, -44, 70, 4);                                         // mounting bracket
+    ctx.fillStyle = '#c8221c'; ctx.beginPath(); ctx.roundRect(128, -40, 40, 21, 3); ctx.fill();        // red engine
+    ctx.fillStyle = '#16191e'; ctx.fillRect(131, -43, 34, 4); ctx.fillStyle = '#b8c0c9'; ctx.fillRect(136, -35, 12, 9);
+    ctx.fillStyle = '#2f6fd4'; ctx.beginPath(); ctx.arc(116, -28, 12, 0, 7); ctx.fill();               // pump housing
+    ctx.strokeStyle = '#14459a'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#9fb0c4'; ctx.beginPath(); ctx.arc(116, -28, 4.5, 0, 7); ctx.fill();
+    ctx.fillStyle = '#9aa5b1'; ctx.fillRect(105, -31, 8, 6); ctx.fillRect(112, -44, 7, 6);              // inlet / outlet ports
+    ctx.strokeStyle = '#15181d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(106, -28); ctx.bezierCurveTo(92, -26, 84, -34, 84, -46); ctx.stroke();   // hose to the tank
+    ctx.beginPath(); ctx.moveTo(116, -44); ctx.lineTo(116, -52); ctx.stroke();
+    ctx.fillStyle = '#c1c9d2'; ctx.beginPath(); ctx.arc(168, -22, 2.4, 0, 7); ctx.fill();               // drain cap
+    // wheel arches and the blue rear mudguard
+    ctx.fillStyle = '#0e1217'; [62, 222].forEach(cx => { ctx.beginPath(); ctx.arc(cx, -25, 31, Math.PI, 0); ctx.fill(); });
+    ctx.strokeStyle = '#2f6fd4'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(62, -25, 34, Math.PI * 1.02, Math.PI * 1.98); ctx.stroke();
+    ctx.fillStyle = '#e8c010'; ctx.fillRect(0, -58, 7, 15); ctx.fillStyle = '#d02020'; ctx.fillRect(0, -43, 7, 15);   // rear marker panel
+    // big off-road tyres
+    [62, 222].forEach(cx => {
+      ctx.save(); ctx.translate(cx, -25); ctx.rotate(rot);
+      ctx.fillStyle = '#12161b'; ctx.beginPath(); ctx.arc(0, 0, 25, 0, 7); ctx.fill();
+      ctx.fillStyle = '#0a0c0f'; for (let i = 0; i < 20; i++) { ctx.rotate(Math.PI / 10); ctx.fillRect(-1.7, -27.5, 3.4, 5); }
+      ctx.fillStyle = '#e9edf1'; ctx.beginPath(); ctx.arc(0, 0, 13, 0, 7); ctx.fill();
+      ctx.fillStyle = '#9ba6b1'; ctx.beginPath(); ctx.arc(0, 0, 8, 0, 7); ctx.fill();
+      ctx.fillStyle = '#4b535d'; for (let i = 0; i < 6; i++) { ctx.rotate(Math.PI / 3); ctx.beginPath(); ctx.arc(10.5, 0, 1.5, 0, 7); ctx.fill(); }
+      ctx.restore();
+    });
+    // cab (white cab-over) with the blue swoosh and lower band
+    const cg = ctx.createLinearGradient(0, -106, 0, -42); cg.addColorStop(0, '#ffffff'); cg.addColorStop(.65, '#eef1f4'); cg.addColorStop(1, '#c1c8d0');
+    ctx.fillStyle = cg; ctx.beginPath();
+    ctx.moveTo(190, -42); ctx.lineTo(190, -98); ctx.quadraticCurveTo(191, -105, 199, -105); ctx.lineTo(258, -105); ctx.quadraticCurveTo(267, -105, 269, -96); ctx.lineTo(273, -66); ctx.lineTo(273, -42); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(60,70,80,.55)'; ctx.lineWidth = 1.4; ctx.stroke();
+    const sg = ctx.createLinearGradient(192, -96, 258, -44); sg.addColorStop(0, '#4aa8f6'); sg.addColorStop(1, '#0a47a0');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.moveTo(193, -47); ctx.bezierCurveTo(189, -64, 195, -82, 206, -96); ctx.bezierCurveTo(209, -80, 226, -63, 259, -54); ctx.bezierCurveTo(238, -45, 214, -42, 193, -47); ctx.fill();
+    ctx.fillStyle = '#1d5cc0'; ctx.fillRect(190, -49, 83, 8);
+    txt('BULK WATER TRANSPORT LTD', 231, -45, 'bold 4.6px Arial, sans-serif', '#ffffff');
+    ctx.strokeStyle = 'rgba(60,70,80,.55)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(206, -100); ctx.lineTo(206, -50); ctx.moveTo(258, -90); ctx.lineTo(258, -50); ctx.stroke();
+    // side window and driver
+    const win = [[210, -97], [250, -97], [259, -70], [210, -70]];
+    ctx.fillStyle = '#26394b'; ctx.beginPath(); win.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill();
+    ctx.save(); ctx.beginPath(); win.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.clip();
+    const bob = Math.sin(t * 0.013 + 1.4) * 0.5;
+    ctx.fillStyle = '#e8b896'; ctx.beginPath(); ctx.arc(236, -83 + bob, 6.5, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ff7a14'; ctx.beginPath(); ctx.arc(236, -85 + bob, 6.8, Math.PI * 1.02, Math.PI * 2.05); ctx.fill(); ctx.fillRect(228.5, -86 + bob, 15, 2.2);     // orange hard hat
+    ctx.fillStyle = '#ff7a14'; ctx.beginPath(); ctx.roundRect(224, -76 + bob, 24, 12, 4); ctx.fill();
+    ctx.restore();
+    const gl = ctx.createLinearGradient(210, -97, 259, -70); gl.addColorStop(0, 'rgba(190,225,250,' + (.30 - .18 * night).toFixed(2) + ')'); gl.addColorStop(1, 'rgba(120,170,215,.05)');
+    ctx.fillStyle = gl; ctx.beginPath(); win.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#2a323d'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = '#16191e'; ctx.fillRect(262, -92, 5, 12);                                          // mirror
+    // roof beacon, lights, bumper
+    const flash = Math.sin(t * 0.011) > 0;
+    ctx.fillStyle = flash ? '#ffb300' : '#9a6a00'; ctx.beginPath(); ctx.roundRect(228, -109, 18, 4.5, 2); ctx.fill();
+    ctx.fillStyle = night > 0.3 ? '#fff6c8' : '#e8ecf0'; ctx.beginPath(); ctx.roundRect(266, -62, 7, 8, 2); ctx.fill();
+    ctx.fillStyle = '#2a2f36'; ctx.fillRect(268, -44, 8, 7);
+    ctx.fillStyle = '#d02020'; ctx.fillRect(0, -75, 4, 10);
+    if (night > 0.25) {
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(272, -58, 1, 272, -58, 70); g.addColorStop(0, 'rgba(255,240,170,' + (0.7 * night).toFixed(2) + ')'); g.addColorStop(1, 'rgba(255,240,170,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(272, -58, 70, 0, 7); ctx.fill();
+      if (flash) { const b = ctx.createRadialGradient(237, -107, 1, 237, -107, 26); b.addColorStop(0, 'rgba(255,170,30,.8)'); b.addColorStop(1, 'rgba(255,150,20,0)'); ctx.fillStyle = b; ctx.beginPath(); ctx.arc(237, -107, 26, 0, 7); ctx.fill(); }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.restore();
+  }
+
+  // ---------- electricity pylons on the far side; the tower truck stops beside one so the crew can water-blast it clean ----------
+  const PYLON_GAP_MIN = 45, PYLON_GAP_MAX = 110;     // seconds of no pylons after a line has gone, before the next may start
+  const PYL_D = 1000;               // spacing between pylons (tower units)
+  let pylon = null, pylonTimer = params.has('pylon') ? 800 : 50000;
+  const pylonStopX = () => pylon && pylon.work ? pylon.x - 230 * s * 0.8 - TOWER_LEN * s * TM * 0.85 : null;       // where the tower truck's front stops: its rear (and hose reel) ends up just short of the tower
+  function startPylon(light) {
+    if (factory || paddock || milkX !== null || radar || signs.some(g => g.name)) { pylonTimer = 1500; return; }     // never with a factory or paddock, and wait for a clear lane
+    pylon = { x: W + 150 * s + PYL_D * s * 0.8, work: light.day > 0.7 };      // the line enters from the right, its first tower still off-screen; the crew only works on it in daylight
+    pylonTimer = Infinity;                                  // the gap is timed from when this line has left the screen
+    if (pylon.work) pullMilk(pylonStopX());
+  }
+  function updatePylon(dt, v, light) {
+    pylonTimer -= dt; if (!pylon && pylonTimer <= 0) startPylon(light);
+    if (!pylon) return; pylon.x -= v * FAR_PARALLAX * dt / 1000;
+    if (pylon.x + (PYL_D * 2 + 700) * s * 0.8 < -40 * s) { pylon = null; pylonTimer = (PYLON_GAP_MIN + Math.random() * (PYLON_GAP_MAX - PYLON_GAP_MIN)) * 1000; }
+  }
+  const PYL_LEG = [[0, 85], [190, 34], [300, 22], [390, 26], [440, 24], [490, 0]];                   // [height, half-width] of the lattice legs
+  function pylLeg(h) { for (let i = 1; i < PYL_LEG.length; i++) if (h <= PYL_LEG[i][0]) { const a = PYL_LEG[i - 1], b = PYL_LEG[i]; return a[1] + (b[1] - a[1]) * (h - a[0]) / (b[0] - a[0]); } return 0; }
+  const PYL_ARMS = [[350, 120], [398, 108], [446, 90]];                                              // [height, reach] of the three cross-arms
+  // one lattice tower standing at ground point (gx, gy); kk = size (distant towers are drawn smaller)
+  function pylTower(gx, gy, kk, n, t, ph, col, colD, lamp) {
+    const Y = h => gy - h * kk, lw = Math.max(0.8, kk);
+    ctx.strokeStyle = col; ctx.lineWidth = 3.2 * lw;
+    for (const sg of [-1, 1]) { ctx.beginPath(); for (let h = 0; h <= 490; h += 10) { const px = gx + sg * pylLeg(h) * kk; h ? ctx.lineTo(px, Y(h)) : ctx.moveTo(px, Y(h)); } ctx.stroke(); }
+    ctx.lineWidth = 1.6 * lw; ctx.strokeStyle = colD;
+    let prev = 0;
+    for (let h = 30; h <= 470; h += (h < 300 ? 34 : 24)) {
+      const a = pylLeg(prev) * kk, b = pylLeg(h) * kk;
+      ctx.beginPath(); ctx.moveTo(gx - b, Y(h)); ctx.lineTo(gx + b, Y(h)); ctx.moveTo(gx - a, Y(prev)); ctx.lineTo(gx + b, Y(h)); ctx.moveTo(gx + a, Y(prev)); ctx.lineTo(gx - b, Y(h)); ctx.stroke();
+      prev = h;
+    }
+    PYL_ARMS.forEach(([h, r]) => {
+      ctx.strokeStyle = col; ctx.lineWidth = 3 * lw; ctx.beginPath(); ctx.moveTo(gx - r * kk, Y(h)); ctx.lineTo(gx + r * kk, Y(h)); ctx.stroke();
+      ctx.lineWidth = 1.5 * lw; ctx.strokeStyle = colD;
+      ctx.beginPath(); ctx.moveTo(gx - pylLeg(h - 42) * kk, Y(h - 42)); ctx.lineTo(gx - r * kk, Y(h)); ctx.moveTo(gx + pylLeg(h - 42) * kk, Y(h - 42)); ctx.lineTo(gx + r * kk, Y(h)); ctx.stroke();
+      ctx.strokeStyle = rgb(mix([196, 204, 212], [60, 66, 80], n)); ctx.lineWidth = 2 * lw;
+      [-r, r].forEach(dx => { ctx.beginPath(); ctx.moveTo(gx + dx * kk, Y(h)); ctx.lineTo(gx + dx * kk, Y(h - 20)); ctx.stroke(); });
+    });
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(gx, Y(492), 3 * lw, 0, 7); ctx.fill();
+    if (lamp && n > 0.35 && Math.sin(t * 0.004 + ph) > 0.2) {                       // red aircraft warning light at the very top, blinking, at night
+      ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(gx, Y(498), 0, gx, Y(498), 16 * kk);
+      g.addColorStop(0, 'rgba(255,50,40,' + (0.9 * n).toFixed(2) + ')'); g.addColorStop(1, 'rgba(255,40,30,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gx, Y(498), 16 * kk, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
+    }
+  }
+  function drawPylon(t, light) {
+    if (!pylon) return;
+    const k = s * 0.8, n = light.night, base = roadTop() - 1 * s, X = i => pylon.x + i * PYL_D * k;
+    const col = rgb(mix([92, 104, 120], [58, 70, 96], n)), colD = rgb(mix([66, 76, 90], [44, 54, 76], n)), wcol = rgb(mix([40, 46, 56], [36, 44, 62], n));
+    const att = []; PYL_ARMS.forEach(([h, r]) => { att.push([-r, h - 22], [r, h - 22]); }); att.push([0, 490]);
+    // wires between two towers (each given as ground point + size); alpha fades the far ones into the haze
+    function wires(A, B, alpha) {
+      ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = wcol; ctx.lineWidth = Math.max(0.8, 1.5 * (A.kk + B.kk) / 2);
+      att.forEach(([dx, h]) => {
+        const x0 = A.gx + dx * A.kk, y0 = A.gy - h * A.kk, x1 = B.gx + dx * B.kk, y1 = B.gy - h * B.kk, sag = (h > 480 ? 38 : 58) * (A.kk + B.kk) / 2;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + sag * 2, x1, y1); ctx.stroke();
+      });
+      ctx.restore();
+    }
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    // at each end the line turns away and heads off into the distance: smaller, fainter towers climbing toward a vanishing point behind the hills
+    [[-1, -1], [2, 1]].forEach(([i, dir]) => {
+      let prev = { gx: X(i), gy: base, kk: k };
+      [0.4, 0.62, 0.77, 0.87].forEach((f, j) => {
+        const cur = { gx: X(i) + dir * 700 * k * f, gy: base - 170 * k * f, kk: k * (1 - f) };
+        wires(prev, cur, 1 - 0.18 * j);
+        ctx.save(); ctx.globalAlpha = 1 - 0.2 * j; pylTower(cur.gx, cur.gy, cur.kk, n, t, i, col, colD, false); ctx.restore();
+        prev = cur;
+      });
+      wires(prev, { gx: X(i) + dir * 700 * k, gy: base - 170 * k, kk: k * 0.04 }, 0.3);        // the last of the wires fades out behind the hills
+    });
+    for (let i = -1; i <= 1; i++) wires({ gx: X(i), gy: base, kk: k }, { gx: X(i + 1), gy: base, kk: k }, 1);
+    for (let i = -1; i <= 2; i++) pylTower(X(i), base, k, n, t, i, col, colD, true);
+    ctx.restore();
+  }
+  // the crew at the foot of the tower: a man with a water blaster sweeps the jet up and down the leg while the tower truck pumps for him
+  function drawBlaster(t, wx, gy, tgtX, k, amt) {
+    const sw = 0.5 + 0.5 * Math.sin(t * 0.0024), th = 70 + sw * 190;               // how high up the tower the jet is aimed (tower units)
+    const ty = gy - th * k;
+    const px = wx, hs = s * 1.3;
+    // worker, facing the tower (to the right)
+    ctx.save(); ctx.translate(px, gy);
+    ctx.fillStyle = '#1b2a48'; ctx.fillRect(-9 * hs, -34 * hs, 7 * hs, 34 * hs); ctx.fillRect(1 * hs, -34 * hs, 7 * hs, 34 * hs);          // legs
+    ctx.fillStyle = '#14181d'; ctx.fillRect(-10 * hs, -4 * hs, 10 * hs, 4 * hs); ctx.fillRect(1 * hs, -4 * hs, 10 * hs, 4 * hs);            // boots
+    ctx.fillStyle = '#ff7a14'; ctx.beginPath(); ctx.roundRect(-11 * hs, -66 * hs, 22 * hs, 34 * hs, 4 * hs); ctx.fill();                       // hi-vis jacket
+    ctx.fillStyle = '#e8ecf0'; ctx.fillRect(-11 * hs, -52 * hs, 22 * hs, 3.5 * hs);
+    ctx.fillStyle = '#e8b896'; ctx.beginPath(); ctx.arc(2 * hs, -75 * hs, 7 * hs, 0, 7); ctx.fill();                                         // head
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(2 * hs, -77 * hs, 7.6 * hs, Math.PI * 1.05, Math.PI * 2.1); ctx.fill(); ctx.fillRect(-6 * hs, -78 * hs, 18 * hs, 2.4 * hs);    // hard hat
+    ctx.fillStyle = 'rgba(180,210,230,.55)'; ctx.fillRect(4 * hs, -78 * hs, 6 * hs, 5 * hs);                                                  // visor
+    // blaster lance held out toward the tower, tilted up
+    const lx0 = 8 * hs, ly0 = -54 * hs, ang = -0.55 - sw * 0.35, L = 46 * hs, lx1 = lx0 + Math.cos(ang) * L, ly1 = ly0 + Math.sin(ang) * L;
+    ctx.strokeStyle = '#2b2f36'; ctx.lineWidth = 3 * hs; ctx.beginPath(); ctx.moveTo(lx0, ly0); ctx.lineTo(lx1, ly1); ctx.stroke();
+    ctx.strokeStyle = '#ff7a14'; ctx.lineWidth = 5 * hs; ctx.beginPath(); ctx.moveTo(-4 * hs, -60 * hs); ctx.lineTo(lx0, ly0); ctx.stroke();    // arm
+    ctx.restore();
+    // the jet: from the nozzle to a point on the tower leg, in a shallow arc, with a mist where it hits
+    const nx = px + lx1, ny = gy + ly1, tx = tgtX - pylLeg(th) * k, tyy = ty, ca = amt;
+    ctx.save(); ctx.globalAlpha = ca; ctx.lineCap = 'round';
+    const pt = u => ({ x: nx + (tx - nx) * u, y: ny + (tyy - ny) * u - Math.sin(u * Math.PI) * 14 * k });
+    ctx.strokeStyle = 'rgba(200,235,255,.55)'; ctx.lineWidth = 5 * hs; ctx.beginPath(); for (let u = 0; u <= 1.001; u += 0.05) { const q = pt(u); u ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); } ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2 * hs; ctx.beginPath(); for (let u = 0; u <= 1.001; u += 0.05) { const q = pt(u); u ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); } ctx.stroke();
+    for (let i = 0; i < 22; i++) {                                   // spray drifting off the impact point, and drops falling away
+      const ph = ((t * 0.0016 + i * 0.137) % 1), a = i * 2.399, r = (6 + ph * 34) * hs;
+      ctx.fillStyle = 'rgba(235,248,255,' + (0.55 * (1 - ph)).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(tx + Math.cos(a) * r * 0.9 - 6 * hs, tyy + Math.sin(a) * r * 0.7 + ph * ph * 30 * hs, (2 + 3 * (1 - ph)) * hs, 0, 7); ctx.fill();
     }
     ctx.restore();
   }
@@ -2344,6 +2555,7 @@
     updateWorks(dt, v, light);
     updateBroke(dt, v, light);
     updateFactory(dt, v); drawFactory(t, light);
+    updatePylon(dt, v, light); drawPylon(t, light);
     updatePaddock(dt, v); drawPaddock(t, light); drawFlood(t, light);
     drawSigns(light);                                            // road-side signs stand in front of the paddock and factory                  // the milk factory, behind everything else on the far side
     drawKids(t);                                                 // far side of the road, behind the trucks
@@ -2353,8 +2565,8 @@
     // oncoming Bulk Milk truck in the far lane, about once a minute
     milkTimer -= dt;
     if (milkX === null && milkTimer <= 0 && !holdForSite()) { milkCount++; milkKind = pickKind(); milkStop = null; milkPull = 0; vanSaid = false; vanSay = 0;
-      { const opts = []; if (factory && factoryStopX() < W - 40 * s) opts.push('factory'); if (paddock && paddockStopX() < W - 40 * s) opts.push('paddock');
-        if (!radar && opts.length && (params.has('stops') || Math.random() < 0.9)) { milkKind = 'milk'; milkStop = { dest: opts[Math.random() * opts.length | 0], state: 'approach', wait: 0, ramp: 0 }; } }   // sometimes the tanker is on its way to the factory or the paddock vat
+      { const opts = []; if (factory && factoryStopX() < W - 40 * s) opts.push('factory'); if (paddock && paddockStopX() < W - 40 * s) opts.push('paddock'); if (pylon && pylon.work && pylonStopX() < W - 40 * s) opts.push('pylon');
+        if (!radar && opts.length && (params.has('stops') || Math.random() < 0.9)) { const dd = opts[Math.random() * opts.length | 0]; milkKind = dd === 'pylon' ? 'tower' : 'milk'; milkStop = { dest: dd, state: 'approach', wait: 0, ramp: 0 }; } }   // sometimes the tanker is on its way to the factory or the paddock vat
       milkFemale = params.has('female') || Math.random() < FEMALE_CHANCE; milkHair = HAIRS[Math.random() * HAIRS.length | 0]; milkX = W + (KIND_LEN(milkKind) * s * TM) + 10; milkTimer = MILK_EVERY + (Math.random() - .5) * MILK_EVERY * 0.3; }
     ourWave = milkWave = ourFlash = milkFlash = 0;
     if (santaNear > 0.03) { ourWave = Math.max(ourWave, santaNear); if (santaNear > 0.45) ourFlash = Math.sin(t * 0.006) > 0 ? 1 : 0; }   // our driver waves and indicates back at Santa
@@ -2366,9 +2578,9 @@
         rel -= (rel - 0.6 * vNom) * slowK;
         if (d < 30 * s && !vanSaid) { vanSaid = true; vanSay = 4200; }
       }
-      if (milkStop && milkStop.state === 'approach' && (milkStop.dest === 'factory' ? !factory : !paddock)) milkStop = null;   // its stop scrolled away before it got there: it just carries on, no pulling over
+      if (milkStop && milkStop.state === 'approach' && (milkStop.dest === 'factory' ? !factory : milkStop.dest === 'pylon' ? !pylon : !paddock)) milkStop = null;   // its stop scrolled away before it got there: it just carries on, no pulling over
       if (milkStop) {                                     // heading for the Zany Zeus factory or the paddock vat: slow, stop, load, then carry on
-        const ms = milkStop, T = ms.dest === 'factory' ? factoryStopX() : paddockStopX();
+        const ms = milkStop, T = ms.dest === 'factory' ? factoryStopX() : ms.dest === 'pylon' ? pylonStopX() : paddockStopX();
         if (T === null && ms.state !== 'leave') { ms.state = 'leave'; ms.ramp = 0; }
         const gr = FAR_PARALLAX * v - v;                    // the factory and paddock scroll slower than the road, so "stopped there" means keeping pace with them
         if (ms.state === 'approach') {
@@ -2376,7 +2588,7 @@
           rel = Math.min(rel, gr + Math.sqrt(2 * 120 * s * Math.max(0, d)));      // closing speed on the stop point falls to zero at the line
           milkPull = smooth(0, 1, 1 - d / (460 * s));                            // swing off the road onto the verge as it nears the stop point
           if (d <= 3 * s && Math.abs(rel - gr) < 0.06 * vNom) { ms.state = 'wait'; ms.wait = 0; milkPull = 1; }
-        } else if (ms.state === 'wait') { rel = gr; ms.wait += dt; if (ms.wait > 12000) { ms.state = 'leave'; ms.ramp = 0; } }
+        } else if (ms.state === 'wait') { rel = gr; ms.wait += dt; if (ms.wait > (ms.dest === 'pylon' ? 16000 : 12000)) { ms.state = 'leave'; ms.ramp = 0; } }
         else { ms.ramp = Math.min(1, ms.ramp + dt / 2600); rel = gr * (1 - ms.ramp); milkPull = 1; }      // hose off, then it just sits on the verge and drifts off the left of the screen with the scenery
       }
       if (milkPull < 0.5) rel = farRel(milkX - KIND_LEN(milkKind) * s * TM, rel, v);   // and it stops for the lights on its side too (not once it is parked on the verge)
@@ -2385,11 +2597,11 @@
       milkX -= (v + rel) * dt / 1000;
       const yFar = 0.797 * H;
       // both drivers wave while the two cabs are alongside each other
-      const ourCab = W * TRUCK_X - 274 * s * TS + 485 * s * TS, milkCab = milkX - KIND_CAB(milkKind) * s * TM - (milkKind !== 'milk' && milkKind !== 'van' ? 150 * s : 0);   // hydro cab is shorter: wave while its driver can still be seen
+      const ourCab = W * TRUCK_X - 274 * s * TS + 485 * s * TS, milkCab = milkX - KIND_CAB(milkKind) * s * TM - (milkKind !== 'milk' && milkKind !== 'van' && milkKind !== 'tower' ? 150 * s : 0);   // hydro cab is shorter: wave while its driver can still be seen
       const near = 1 - smooth(150 * s, 330 * s, Math.abs(ourCab - milkCab));
       ourWave = Math.max(ourWave, near); milkWave = clamp(near * 1.15, 0, 1);
       if (near > 0.3) { ourFlash = milkFlash = Math.sin(t * 0.0125) > 0 ? 1 : 0; }   // both blink their indicators
-      const half = KIND_LEN(milkKind) / 2, drawFn = milkKind === 'van' ? drawTransit : milkKind === 'hydro' ? drawHydroTruck : milkKind === 'flat' ? drawFlatTruck : drawMilkTruck;
+      const half = KIND_LEN(milkKind) / 2, drawFn = milkKind === 'tower' ? drawTowerTruck : milkKind === 'van' ? drawTransit : milkKind === 'hydro' ? drawHydroTruck : milkKind === 'flat' ? drawFlatTruck : drawMilkTruck;
       const yPk = roadTop() - 3 * s, yM = yFar + (yPk - yFar) * milkPull, scp = 1 - 0.15 * milkPull, frontX = milkX - KIND_LEN(milkKind) * s * TM;
       wd = milkWheel;
       ctx.save(); ctx.translate(frontX, yM); ctx.scale(scp, scp); ctx.translate(-frontX, -yM);      // parked on the verge it sits a little further back, so a little smaller
@@ -2398,7 +2610,11 @@
       if (milkStop && (milkStop.state === 'wait' || (milkStop.state === 'leave' && milkStop.ramp < 0.22))) {      // topping up: hose from the vat to the tanker
         const ms2 = milkStop, hamt = ms2.state === 'wait' ? Math.min(1, ms2.wait / 800) : 1 - ms2.ramp / 0.22, k0 = s * TM;
         let p0 = null;
-        if (ms2.dest === 'factory' && factory) { const kf = s * 0.9; p0 = { x: factory.x + 426 * kf, y: roadTop() - 4 * s - 26 * kf }; }
+        if (ms2.dest === 'pylon' && pylon) {                                          // tower crew: hose from the truck's reel to the man with the water blaster
+          const kk = s * 0.8, gy = roadTop() - 2 * s, wx = pylon.x - 150 * kk, reel = { x: frontX + (milkX - 46 * 2.1 * k0 - frontX) * scp, y: yM - 80 * 2.1 * k0 * scp };
+          drawHose({ x: wx - 4 * s, y: gy - 40 * s }, reel, yPk, hamt, s);
+          drawBlaster(t, wx, gy, pylon.x, kk, hamt);
+        } else if (ms2.dest === 'factory' && factory) { const kf = s * 0.9; p0 = { x: factory.x + 426 * kf, y: roadTop() - 4 * s - 26 * kf }; }
         else if (ms2.dest === 'paddock' && paddock) { const kp = s * 0.8; p0 = { x: paddock.x + (560 - 66) * kp, y: roadTop() - 1 * s - 30 * kp }; }
         if (p0) drawHose(p0, { x: frontX + (milkX - 2 * k0 - frontX) * scp, y: yM - 100 * k0 * scp }, yPk, hamt, s);
       }
