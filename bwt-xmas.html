@@ -37,7 +37,7 @@
   // Testing: add ?hour=14 to the address to freeze the time of day, or ?fast=1 to watch a whole day go by
 
   const params = new URLSearchParams(location.search);
-  const XMAS = !params.has('normal'); let xmasT = 0;                // Christmas video mode
+  const XMAS = !params.has('normal'); let xmasT = 0, xPark = false, msgT = 1e9, xOurPark = 0, landT0 = null; const convoy = [], presents = [];                // Christmas video mode
   const forcedHour = params.has('hour') ? parseFloat(params.get('hour')) : (XMAS ? 17 : null);
   const fast = params.has('fast');
   const CYC = params.has('cycle') ? parseFloat(params.get('cycle')) : CYCLE_SECONDS;   // testing: ?cycle=24 runs the day in 24 seconds
@@ -647,9 +647,47 @@
     ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(14, 9, 2.6, 0, 7); ctx.fill();                                                                  // bell
     ctx.restore();
   }
+  function drawSleigh(sx, sy, d, k, rot, tt, ph, near, blink, wa, t) {
+    ctx.save(); ctx.translate(sx, sy); ctx.scale(d * k, k); ctx.rotate(rot);
+    // reins, then the team of four
+    ctx.strokeStyle = '#5a3d22'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(84, -50);
+    for (let i = 0; i < 4; i++) ctx.lineTo(150 + i * 68, -44 - i * 7 - 10); ctx.stroke();
+    for (let i = 3; i >= 0; i--) reindeer(150 + i * 68, -44 - i * 7 + Math.sin(t * 0.009 + i * 1.7) * wa * 7, i * 1.3 + ph, tt);   // reindeer struggling
+    // sleigh
+    ctx.strokeStyle = '#d9a82a'; ctx.lineWidth = 4.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-16, 2); ctx.lineTo(106, 2); ctx.quadraticCurveTo(126, 2, 128, -16); ctx.stroke();
+    ctx.lineWidth = 3; [[8, 2, 8, -14], [84, 2, 84, -14]].forEach(([a, b, c, e]) => { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, e); ctx.stroke(); });
+    ctx.fillStyle = '#c4272d'; ctx.beginPath(); ctx.moveTo(-12, -12); ctx.lineTo(102, -12); ctx.quadraticCurveTo(110, -22, 114, -42); ctx.lineTo(98, -42); ctx.lineTo(92, -34); ctx.lineTo(-2, -34); ctx.quadraticCurveTo(-18, -24, -12, -12); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#d9a82a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-2, -34); ctx.lineTo(92, -34); ctx.lineTo(98, -42); ctx.lineTo(114, -42); ctx.stroke();
+    // sack of presents behind him
+    ctx.fillStyle = '#9a6a3a'; ctx.beginPath(); ctx.ellipse(8, -48, 19, 17, -.2, 0, 7); ctx.fill();
+    ctx.fillStyle = '#4aa564'; ctx.fillRect(-2, -72, 10, 10); ctx.fillStyle = '#3d7fd6'; ctx.fillRect(10, -69, 9, 9);
+    ctx.fillStyle = '#7a4f28'; ctx.beginPath(); ctx.ellipse(10, -62, 9, 4, 0, 0, 7); ctx.fill();
+    // Santa
+    ctx.lineCap = 'round'; ctx.strokeStyle = '#c4272d'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(52, -54); ctx.lineTo(84, -52); ctx.stroke();      // arm with the reins
+    ctx.fillStyle = '#1a1a1a'; ctx.beginPath(); ctx.arc(86, -52, 5, 0, 7); ctx.fill();
+    ctx.fillStyle = '#c4272d'; ctx.beginPath(); ctx.roundRect(32, -66, 32, 34, 9); ctx.fill();
+    if (near > 0.03) {                                                                                          // waves back at the water truck
+      const a = near, sw = Math.sin(t * 0.016 + ph) * 9 * a, hx = 58 + 8 * a + sw * .5, hy = -60 - 34 * a;
+      ctx.strokeStyle = '#c4272d'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(56, -58); ctx.lineTo(hx, hy); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx, hy - 2, 6, 0, 7); ctx.fill();                              // white glove
+    }
+    ctx.fillStyle = '#fff'; ctx.fillRect(32, -44, 32, 5); ctx.fillStyle = '#1a1a1a'; ctx.fillRect(32, -43, 32, 3);
+    ctx.fillStyle = '#ffd23f'; ctx.fillRect(45, -44, 6, 5);
+    ctx.fillStyle = '#f1c8a5'; ctx.beginPath(); ctx.arc(48, -76, 10, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(226,120,120,.55)'; ctx.beginPath(); ctx.arc(53, -73, 3, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(40, -74); ctx.quadraticCurveTo(44, -52, 52, -54); ctx.quadraticCurveTo(62, -58, 58, -72); ctx.quadraticCurveTo(50, -66, 40, -74); ctx.fill();   // beard
+    ctx.beginPath(); ctx.ellipse(55, -73, 5, 2.4, 0.1, 0, 7); ctx.fill();                                                                                 // moustache
+    ctx.fillStyle = '#1b1b1b'; ctx.beginPath(); ctx.arc(53, -79, 1.4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#c4272d'; ctx.beginPath(); ctx.moveTo(38, -81); ctx.quadraticCurveTo(44, -100, 60, -86); ctx.lineTo(58, -80); ctx.closePath(); ctx.fill();   // hat
+    ctx.beginPath(); ctx.moveTo(40, -90); ctx.quadraticCurveTo(28, -96, 30, -80); ctx.lineTo(37, -84); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(30, -78, 4.6, 0, 7); ctx.fill(); ctx.fillRect(38, -85, 23, 5);
+    lamp(-15, -28, 6, 9, blink); lamp(110, -40, 6, 9, blink);                                                        // sleigh indicators, rear and front
+    ctx.restore();
+  }
+
   function drawSanta(dt, t, light) {
     if (snowAge < 0) santaShown = false;
-    if (!santa && !santaShown && snowAge > 3) {
+    if (!santa && !santaShown && snowAge > 3 && !(XMAS && xmasT > 14000)) {
       const dir = Math.random() < 0.5 ? 1 : -1, k = s * 0.75;
       santa = { x: dir > 0 ? -460 * k : W + 460 * k, dir, k, y: (0.14 + Math.random() * 0.08) * H, sp: [], ph: Math.random() * 6 };
       santaShown = true;
@@ -670,41 +708,7 @@
     ctx.globalCompositeOperation = 'source-over';
     santaNear = 1 - smooth(120 * s, 520 * s, Math.abs(santa.x + d * 200 * k - (W * TRUCK_X + 110 * s)));
     const blink = santaNear > 0.45 && Math.sin(t * 0.006) > 0;
-    ctx.save(); ctx.translate(santa.x, y); ctx.scale(d * k, k); ctx.rotate(-0.06 + windAmt * (Math.sin(t * 0.0062 + santa.ph) * 0.2 + 0.1 * d));   // tossed about in the gusts
-    // reins, then the team of four
-    ctx.strokeStyle = '#5a3d22'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(84, -50);
-    for (let i = 0; i < 4; i++) ctx.lineTo(150 + i * 68, -44 - i * 7 - 10); ctx.stroke();
-    for (let i = 3; i >= 0; i--) reindeer(150 + i * 68, -44 - i * 7 + Math.sin(t * 0.009 + i * 1.7) * windAmt * 7, i * 1.3 + santa.ph, t * (1 + windAmt * 0.8));   // reindeer struggling
-    // sleigh
-    ctx.strokeStyle = '#d9a82a'; ctx.lineWidth = 4.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-16, 2); ctx.lineTo(106, 2); ctx.quadraticCurveTo(126, 2, 128, -16); ctx.stroke();
-    ctx.lineWidth = 3; [[8, 2, 8, -14], [84, 2, 84, -14]].forEach(([a, b, c, e]) => { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, e); ctx.stroke(); });
-    ctx.fillStyle = '#c4272d'; ctx.beginPath(); ctx.moveTo(-12, -12); ctx.lineTo(102, -12); ctx.quadraticCurveTo(110, -22, 114, -42); ctx.lineTo(98, -42); ctx.lineTo(92, -34); ctx.lineTo(-2, -34); ctx.quadraticCurveTo(-18, -24, -12, -12); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#d9a82a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-2, -34); ctx.lineTo(92, -34); ctx.lineTo(98, -42); ctx.lineTo(114, -42); ctx.stroke();
-    // sack of presents behind him
-    ctx.fillStyle = '#9a6a3a'; ctx.beginPath(); ctx.ellipse(8, -48, 19, 17, -.2, 0, 7); ctx.fill();
-    ctx.fillStyle = '#4aa564'; ctx.fillRect(-2, -72, 10, 10); ctx.fillStyle = '#3d7fd6'; ctx.fillRect(10, -69, 9, 9);
-    ctx.fillStyle = '#7a4f28'; ctx.beginPath(); ctx.ellipse(10, -62, 9, 4, 0, 0, 7); ctx.fill();
-    // Santa
-    ctx.lineCap = 'round'; ctx.strokeStyle = '#c4272d'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(52, -54); ctx.lineTo(84, -52); ctx.stroke();      // arm with the reins
-    ctx.fillStyle = '#1a1a1a'; ctx.beginPath(); ctx.arc(86, -52, 5, 0, 7); ctx.fill();
-    ctx.fillStyle = '#c4272d'; ctx.beginPath(); ctx.roundRect(32, -66, 32, 34, 9); ctx.fill();
-    if (santaNear > 0.03) {                                                                                          // waves back at the water truck
-      const a = santaNear, sw = Math.sin(t * 0.016 + santa.ph) * 9 * a, hx = 58 + 8 * a + sw * .5, hy = -60 - 34 * a;
-      ctx.strokeStyle = '#c4272d'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(56, -58); ctx.lineTo(hx, hy); ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx, hy - 2, 6, 0, 7); ctx.fill();                              // white glove
-    }
-    ctx.fillStyle = '#fff'; ctx.fillRect(32, -44, 32, 5); ctx.fillStyle = '#1a1a1a'; ctx.fillRect(32, -43, 32, 3);
-    ctx.fillStyle = '#ffd23f'; ctx.fillRect(45, -44, 6, 5);
-    ctx.fillStyle = '#f1c8a5'; ctx.beginPath(); ctx.arc(48, -76, 10, 0, 7); ctx.fill();
-    ctx.fillStyle = 'rgba(226,120,120,.55)'; ctx.beginPath(); ctx.arc(53, -73, 3, 0, 7); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(40, -74); ctx.quadraticCurveTo(44, -52, 52, -54); ctx.quadraticCurveTo(62, -58, 58, -72); ctx.quadraticCurveTo(50, -66, 40, -74); ctx.fill();   // beard
-    ctx.beginPath(); ctx.ellipse(55, -73, 5, 2.4, 0.1, 0, 7); ctx.fill();                                                                                 // moustache
-    ctx.fillStyle = '#1b1b1b'; ctx.beginPath(); ctx.arc(53, -79, 1.4, 0, 7); ctx.fill();
-    ctx.fillStyle = '#c4272d'; ctx.beginPath(); ctx.moveTo(38, -81); ctx.quadraticCurveTo(44, -100, 60, -86); ctx.lineTo(58, -80); ctx.closePath(); ctx.fill();   // hat
-    ctx.beginPath(); ctx.moveTo(40, -90); ctx.quadraticCurveTo(28, -96, 30, -80); ctx.lineTo(37, -84); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(30, -78, 4.6, 0, 7); ctx.fill(); ctx.fillRect(38, -85, 23, 5);
-    lamp(-15, -28, 6, 9, blink); lamp(110, -40, 6, 9, blink);                                                        // sleigh indicators, rear and front
-    ctx.restore();
+    drawSleigh(santa.x, y, d, k, -0.06 + windAmt * (Math.sin(t * 0.0062 + santa.ph) * 0.2 + 0.1 * d), t * (1 + windAmt * 0.8), santa.ph, santaNear, blink, windAmt, t);
     if ((d > 0 && santa.x > W + 560 * k) || (d < 0 && santa.x < -560 * k - 100 * s)) santa = null;
   }
 
@@ -2231,7 +2235,8 @@
     ctx.save(); ctx.beginPath(); win.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.clip();
     const bob = Math.sin(t * 0.013 + 1.4) * 0.5;
     ctx.fillStyle = '#e8b896'; ctx.beginPath(); ctx.arc(236, -83 + bob, 6.5, 0, 7); ctx.fill();
-    ctx.fillStyle = '#ff7a14'; ctx.beginPath(); ctx.arc(236, -85 + bob, 6.8, Math.PI * 1.02, Math.PI * 2.05); ctx.fill(); ctx.fillRect(228.5, -86 + bob, 15, 2.2);     // orange hard hat
+    ctx.fillStyle = XMAS ? '#c8141c' : '#ff7a14'; ctx.beginPath(); ctx.arc(236, -85 + bob, 6.8, Math.PI * 1.02, Math.PI * 2.05); ctx.fill(); ctx.fillRect(228.5, -86 + bob, 15, 2.2);     // orange hard hat (a Santa hat at Christmas)
+    if (XMAS) { ctx.fillStyle = '#fff'; ctx.fillRect(228.5, -87.6 + bob, 15, 2.6); ctx.beginPath(); ctx.arc(229, -92 + bob, 2.2, 0, 7); ctx.fill(); }
     ctx.fillStyle = '#ff7a14'; ctx.beginPath(); ctx.roundRect(224, -76 + bob, 24, 12, 4); ctx.fill();
     ctx.restore();
     const gl = ctx.createLinearGradient(210, -97, 259, -70); gl.addColorStop(0, 'rgba(190,225,250,' + (.30 - .18 * night).toFixed(2) + ')'); gl.addColorStop(1, 'rgba(120,170,215,.05)');
@@ -2676,13 +2681,40 @@
 
   // ---------- main loop ----------
   let last = performance.now();
+  // ---------- Santa's sleigh comes in to land on the road beside the tree, drops off the presents, and takes off again ----------
+  const PRES_COL = [['#d8232a', '#f2f2f2'], ['#1f8f4f', '#e8c84a'], ['#2a5ec4', '#f2f2f2'], ['#e8a020', '#d8232a'], ['#8a3fc4', '#f2f2f2'], ['#e0457b', '#ffe9a8'], ['#1fa3b8', '#f2f2f2']];
+  const presSlot = i => ({ x: 0.525 * W + (i % 4) * 30 * s + (i > 3 ? 15 * s : 0), y: 0.805 * H - (i > 3 ? 24 * s : 0) });
+  function present(x, y, i, z) { const c = PRES_COL[i % PRES_COL.length], w = 26 * s * z, h = 22 * s * z; ctx.fillStyle = c[0]; ctx.fillRect(x - w / 2, y - h, w, h); ctx.fillStyle = c[1]; ctx.fillRect(x - 2.5 * s * z, y - h, 5 * s * z, h); ctx.fillRect(x - w / 2, y - h * 0.58, w, 4 * s * z); ctx.fillRect(x - 7 * s * z, y - h - 5 * s * z, 14 * s * z, 5 * s * z); }
+  function drawXmasFinale(dt, t, light) {
+    if (landT0 === null) return;
+    const tl = xmasT - landT0, k = s * 0.95, gy = 0.872 * H, xL = 0.77 * W, xS = W + 420 * k, TA = 3600, TU = 4800, TT = 3200;
+    const nPres = Math.min(7, Math.max(0, Math.floor((tl - TA - 300) / 560) + 1));
+    for (let i = 0; i < 7; i++) {                                                  // presents tossed from the sack to the pile by the tree
+      if (i >= nPres) continue; const t0 = TA + 300 + i * 560, u = clamp((tl - t0) / 700, 0, 1), sl = presSlot(i);
+      const fx = xL - 6 * k, fy = gy - 62 * k;
+      if (u < 1) { const e = u, x = fx + (sl.x - fx) * e, y = fy + (sl.y - fy) * e - Math.sin(Math.PI * e) * 150 * s; present(x, y, i, 1); }
+      else present(sl.x, sl.y, i, 1);
+    }
+    if (tl < 0) return;
+    let x, y, rot = 0, near = 0;
+    if (tl < TA) { const u = tl / TA, e = u * u * (3 - 2 * u); x = xS + (xL - xS) * e; y = 0.1 * H + (gy - 0.1 * H) * Math.pow(e, 1.5); rot = 0.2 * (1 - e) - 0.04; near = clamp((u - 0.6) * 2.5, 0, 1); }
+    else if (tl < TA + TU) { x = xL; y = gy; near = 1; }
+    else { const u = clamp((tl - TA - TU) / TT, 0, 1); x = xL - u * u * (xL + 520 * k); y = gy - Math.pow(u, 1.7) * (gy + 60 * k); rot = -0.2 * Math.min(1, u * 3); near = 1 - u; if (u >= 1) return; }
+    const wob = tl > TA && tl < TA + TU ? 0.25 : 1;
+    drawSleigh(x, y, -1, k, rot, t * wob, 1.3, near, Math.sin(t * 0.006) > 0 && tl > TA, 0, t);
+  }
+
   function frame(t) {
     const dt = Math.min(64, t - last); last = t;
     const vNom = SPEED * s * (reduceMotion ? 0.5 : 1);
-    const v = updateSignal(dt, vNom);       // the truck's real speed: it slows and stops for the temporary traffic lights
+    let v = updateSignal(dt, vNom);       // the truck's real speed: it slows and stops for the temporary traffic lights
+    if (XMAS) {                                                    // the water truck rolls to a stop beside the Christmas tree
+      const tr = signs.find(g => g.tree);
+      if (tr) { const dist = tr.x - (0.5 * W - 150 * s); if (dist <= 0) { v = 0; xPark = true; } else v *= Math.max(0.05, Math.min(1, dist / (460 * s))); }
+    }
     sc += v * dt / 1000 / s * s;          // world distance in screen pixels
 
-    if (XMAS) { xmasT += dt; policeTimer = worksTimer = brokeTimer = factoryTimer = paddockTimer = pylonTimer = kidsTimer = motoTimer = windTimer = potTimer = rainTimer = 1e9; if (xmasT > 100) snowTimer = Math.min(snowTimer, 100); }
+    if (XMAS) { xmasT += dt; policeTimer = worksTimer = brokeTimer = factoryTimer = paddockTimer = pylonTimer = kidsTimer = motoTimer = windTimer = potTimer = rainTimer = 1e9; if (xmasT > 11000) milkTimer = 1e9; if (xmasT > 100) snowTimer = Math.min(snowTimer, 100); }
     const h = hours(t);
     const light = drawSky(h, t);
     drawClouds(dt, light);
@@ -2713,8 +2745,8 @@
 
     if (XMAS) {                                                // the road to the Wellington Christmas tree
       signTimer = 1e9;
-      if (!window.__x1 && xmasT > 13000) { window.__x1 = 1; signs.push({ x: W + 40, name: 'Wellington', sub: 'Christmas tree ahead' }); }
-      if (!window.__x2 && xmasT > 20500) { window.__x2 = 1; signs.push({ x: W + 40, tree: true, w: 300 * s, name: 'tree' }); }
+      if (!window.__x1 && xmasT > 8500) { window.__x1 = 1; signs.push({ x: W + 40, name: 'Wellington', sub: 'Christmas tree ahead' }); }
+      if (!window.__x2 && xmasT > 14500) { window.__x2 = 1; signs.push({ x: W + 40, tree: true, w: 300 * s, name: 'tree' }); }
     }
     signTimer -= dt;
     if (signTimer <= 0 && (factory || paddock) && signIdx % 4 < 2) signTimer = 1500;      // no other place-name signs while the factory or paddock (with its own Seaview / Featherston sign) is on screen: hold it back
@@ -2845,7 +2877,32 @@
     updatePotholes(dt, v, x0, yG, light);
     updateParts(dt, x0, yG, v);
     drawParts(light);
+    let ourT = null;
+    if (XMAS) {                                                    // every truck pulls onto the verge on the tree side and parks up, drivers waving
+      const KINDS = ['milk', 'hydro', 'tower', 'flat'], FEM = [false, true, false, true], gapC = 0.016 * W, yFar = 0.797 * H, yV = roadTop() - 3 * s, Lo = 560 * s * TS;
+      let sumL = Lo; KINDS.forEach(k => sumL += KIND_LEN(k) * s * TM);
+      const SC = clamp((0.93 * W - gapC * 5) / sumL, 0.4, 0.65), tx = 0.03 * W;
+      if (xmasT > 18000 && convoy.length < KINDS.length && (convoy.length === 0 || xmasT - convoy[convoy.length - 1].t0 > 2300)) {
+        const i = convoy.length, kind = KINDS[i]; let fx = tx + Lo * SC + gapC; for (let j = 0; j < i; j++) fx += KIND_LEN(KINDS[j]) * s * TM * SC + gapC;
+        convoy.push({ kind, fem: FEM[i], hair: HAIRS[(i * 2 + 1) % HAIRS.length], t0: xmasT, x: W + KIND_LEN(kind) * s * TM + 10, target: fx + KIND_LEN(kind) * s * TM * SC, wheel: 0, parked: false });
+      }
+      convoy.forEach(c => {
+        if (!c.parked) { const sp = Math.min(vNom * 0.95, Math.max(30 * s, (c.x - c.target) * 1.3)); c.x -= sp * dt / 1000; c.wheel += sp * dt / 1000; if (c.x - c.target < 0.6) { c.x = c.target; c.parked = true; } }
+        const pull = 1 - clamp((c.x - c.target) / (330 * s), 0, 1), yy = yFar + (yV - yFar) * pull, sc2 = 1 + (SC - 1) * pull;
+        const keepF = milkFemale, keepH = milkHair, keepW = milkWave, keepFl = milkFlash, keepK = milkKind;
+        milkFemale = c.fem; milkHair = c.hair; milkWave = c.parked || pull > 0.5 ? 1 : 0; milkFlash = c.parked && Math.sin(t * 0.0125) > 0 ? 1 : 0; wd = c.wheel;
+        const fn = c.kind === 'tower' ? drawTowerTruck : c.kind === 'hydro' ? drawHydroTruck : c.kind === 'flat' ? drawFlatTruck : drawMilkTruck;
+        ctx.save(); ctx.translate(c.x, yy); ctx.scale(sc2, sc2); ctx.translate(-c.x, -yy); fn(c.x, yy, t, light); ctx.restore();
+        wd = null; milkFemale = keepF; milkHair = keepH; milkWave = keepW; milkFlash = keepFl; milkKind = keepK;
+      });
+      if (xPark) { xOurPark = Math.min(1, xOurPark + dt / 3500); ourWave = Math.max(ourWave, xOurPark >= 1 ? 0.55 + 0.45 * Math.sin(t * 0.0021) ** 2 : 0); if (xOurPark >= 1) ourFlash = Math.sin(t * 0.0125) > 0 ? 1 : 0; }
+      if (xOurPark > 0) { const e = xOurPark * xOurPark * (3 - 2 * xOurPark); ourT = { px: x0, py: yG, nx: x0 + (tx - x0) * e, ny: yG + (yV - yG) * e, k: 1 + (SC - 1) * e }; }
+      if (landT0 === null && xOurPark >= 1 && convoy.length === KINDS.length && convoy.every(c => c.parked)) { landT0 = xmasT + 900; msgT = landT0 + 11300; window.__xmsg = msgT; }
+    }
+    if (ourT) { ctx.save(); ctx.translate(ourT.nx, ourT.ny); ctx.scale(ourT.k, ourT.k); ctx.translate(-ourT.px, -ourT.py); }
     onHill(x0 + 294 * s * TS, 168 * s * TS, yG, () => drawTruck(x0, yG, t, light));
+    if (ourT) ctx.restore();
+    if (XMAS) drawXmasFinale(dt, t, light);
     drawRain(dt);
     drawSnow(dt, t);
     drawWind(dt);
@@ -2875,14 +2932,15 @@
       ctx.fillText(giggleMsg === 'slow' ? 'Slow down mate' : 'hehehe', bx, by - bh / 2 + 1 * s); ctx.restore();
     }
 
-    if (XMAS && xmasT > 36500) {                                   // closing Christmas message
-      const p = Math.min(1, (xmasT - 36500) / 2500), q = Math.min(1, (xmasT - 37800) / 2500);
+    if (XMAS && xmasT > msgT) {                                   // closing Christmas message
+      const p = Math.min(1, (xmasT - msgT) / 2500), q = Math.min(1, (xmasT - msgT - 1500) / 2500);
       const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(8,20,48,' + (0.55 * p).toFixed(2) + ')'); g.addColorStop(1, 'rgba(8,20,48,' + (0.35 * p).toFixed(2) + ')'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
       ctx.save(); ctx.globalAlpha = p; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 14 * s;
-      ctx.fillStyle = '#ffffff'; ctx.font = `italic 800 ${Math.min(W * 0.075, 120 * s)}px Georgia, 'Times New Roman', serif`; ctx.fillText('Merry Christmas', W / 2, H * 0.30);
-      ctx.shadowBlur = 8 * s; ctx.font = `600 ${Math.min(W * 0.03, 46 * s)}px Georgia, 'Times New Roman', serif`; ctx.fillStyle = '#ffe9a8'; ctx.fillText('from all at Bulk Water Transport', W / 2, H * 0.43);
+      ctx.fillStyle = '#ffffff'; ctx.font = `italic 800 ${Math.min(W * 0.092, 140 * s)}px Georgia, 'Times New Roman', serif`; ctx.fillText('Merry Christmas', W / 2, H * 0.21);
+      ctx.shadowBlur = 10 * s; ctx.fillStyle = '#ffe9a8'; ctx.font = `italic 700 ${Math.min(W * 0.066, 100 * s)}px Georgia, 'Times New Roman', serif`; ctx.fillText('from all the team', W / 2, H * 0.355);
+      ctx.font = `600 ${Math.min(W * 0.044, 66 * s)}px Georgia, 'Times New Roman', serif`; ctx.fillText('at Bulk Water Transport', W / 2, H * 0.465);
       ctx.restore();
-      if (logoImg.complete && logoImg.naturalWidth) { const lw = Math.min(W * 0.28, 400 * s), lh = lw * logoImg.naturalHeight / logoImg.naturalWidth; ctx.save(); ctx.globalAlpha = q; ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); ctx.roundRect(W / 2 - lw / 2 - 16 * s, H * 0.50, lw + 32 * s, lh + 32 * s, 14 * s); ctx.fill(); ctx.drawImage(logoImg, W / 2 - lw / 2, H * 0.50 + 16 * s, lw, lh); ctx.restore(); }
+      if (logoImg.complete && logoImg.naturalWidth) { const lw = Math.min(W * 0.28, 400 * s), lh = lw * logoImg.naturalHeight / logoImg.naturalWidth; ctx.save(); ctx.globalAlpha = q; ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); ctx.roundRect(W / 2 - lw / 2 - 16 * s, H * 0.54, lw + 32 * s, lh + 32 * s, 14 * s); ctx.fill(); ctx.drawImage(logoImg, W / 2 - lw / 2, H * 0.54 + 16 * s, lw, lh); ctx.restore(); }
     }
     // soft night darkening over everything for mood
     drawStormOverlay();
