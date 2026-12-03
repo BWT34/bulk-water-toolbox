@@ -1464,8 +1464,8 @@
       }
       if (sg.board && sg.slogan) {                            // red billboard: "Vote Left", two cartoon people, struck by lightning and set alight
         const bw = 360 * s, bh = 150 * s, bx = sg.x, bt = baseY - 215 * s, nt = light.night, now = performance.now();
-        if (!sg.struck && bx + bw / 2 < W * 0.78) {                                   // lightning hits the top of the board
-          sg.struck = now; flashT = 0; const cx = bx + bw * 0.5, pts = [[cx + 60 * s, 0.03 * H]]; let bxp = cx + 60 * s, byp = 0.03 * H;
+        if (!sg.struck && bx < W - 110 * s) {                                   // lightning hits the top of the board
+          sg.struck = now; flashT = 0; const cx = Math.min(bx + bw * 0.5, W - 45 * s), pts = [[cx + 60 * s, 0.03 * H]]; let bxp = cx + 60 * s, byp = 0.03 * H;
           while (byp < bt - 8 * s) { byp = Math.min(bt - 8 * s, byp + (14 + Math.random() * 24) * s); bxp += (cx - bxp) * 0.18 + (Math.random() - 0.5) * 46 * s; pts.push([bxp, byp]); }
           bolt = { pts, branches: [] };
         }
