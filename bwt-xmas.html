@@ -108,7 +108,7 @@
   let policeX = null, policeTimer = params.has('police') ? 1500 : 40000;
   const POLICE_EVERY = (params.has('police') ? 9 : POLICE_SECONDS) * 1000;
   let wd = null, milkWheel = 0, policeWheel = 0, motoWheel = 0, milkPull = 0;   // wd: wheel travel (px) a vehicle is drawn with; null = follow the scenery. Parked vehicles get a fixed value so their wheels stand still
-  let milkX = null, milkTimer = XMAS ? 1200 : params.has('milk') ? 1500 : 5000;   // the oncoming Bulk Milk truck
+  let milkX = null, milkTimer = XMAS ? 700 : params.has('milk') ? 1500 : 5000;   // the oncoming Bulk Milk truck
   const MILK_EVERY = (params.has('milk') ? 9 : MILK_SECONDS) * 1000;
   let sc = 0;                     // distance travelled
   const parts = [];               // smoke, dust, drips
@@ -2818,12 +2818,12 @@
     if (milkX === null && milkTimer <= 0 && !holdForSite()) { milkCount++; milkKind = pickKind(); milkStop = null; milkPull = 0; vanSaid = false; vanSay = 0;
       { const opts = []; if (factory && factoryStopX() < W - 40 * s) opts.push('factory'); if (paddock && paddockStopX() < W - 40 * s) opts.push('paddock'); if (pylon && pylon.work && pylonStopX() < W - 40 * s) opts.push('pylon');
         if (!radar && opts.length && (params.has('stops') || opts.includes('pylon') || Math.random() < 0.9)) { const dd = opts.includes('pylon') ? 'pylon' : opts[Math.random() * opts.length | 0]; milkKind = dd === 'pylon' ? 'tower' : 'milk'; milkStop = { dest: dd, state: 'approach', wait: 0, ramp: 0 }; } }   // sometimes the tanker is on its way to the factory or the paddock vat
-      milkFemale = params.has('female') || (XMAS ? milkCount % 3 === 0 : Math.random() < FEMALE_CHANCE); milkHair = HAIRS[Math.random() * HAIRS.length | 0]; milkX = W + (KIND_LEN(milkKind) * s * TM) + 10; milkTimer = XMAS ? 4200 : MILK_EVERY + (Math.random() - .5) * MILK_EVERY * 0.3; }
+      milkFemale = params.has('female') || (XMAS ? milkCount % 3 === 0 : Math.random() < FEMALE_CHANCE); milkHair = HAIRS[Math.random() * HAIRS.length | 0]; milkX = W + (KIND_LEN(milkKind) * s * TM) + 10; milkTimer = XMAS ? 2400 : MILK_EVERY + (Math.random() - .5) * MILK_EVERY * 0.3; }
     ourWave = milkWave = ourFlash = milkFlash = 0;
     if (santaNear > 0.03) { ourWave = Math.max(ourWave, santaNear); if (santaNear > 0.45) ourFlash = Math.sin(t * 0.006) > 0 ? 1 : 0; }   // our driver waves and indicates back at Santa
     if (bdWave > 0.03) { ourWave = bdWave; if (bdWave > 0.3) ourFlash = Math.sin(t * 0.0125) > 0 ? 1 : 0; }
     if (milkX !== null) {
-      let rel = (milkKind === 'van' ? 1.45 : 0.65) * vNom;      // oncoming traffic keeps moving while we wait (the van is in more of a hurry)
+      let rel = (XMAS ? 1.25 : milkKind === 'van' ? 1.45 : 0.65) * vNom;      // oncoming traffic keeps moving while we wait (the van is in more of a hurry)
       if (milkKind === 'van' && radar && radar.seen === milkCount) {      // its radar detector goes off: it brakes hard for the speed check, then speeds up again
         const d = (milkX - VAN_LEN * s * TM) - radar.x, slowK = (1 - smooth(150 * s, 900 * s, d)) * smooth(-500 * s, -150 * s, d);
         rel -= (rel - 0.6 * vNom) * slowK;
@@ -2985,9 +2985,9 @@
       ctx.fillStyle = '#ffe9a8'; ctx.font = `italic 700 ${Math.min(W * 0.058, 88 * s)}px XmasFont, Georgia, serif`; ctx.fillText('from all the team', W / 2, H * 0.5);
       ctx.font = `italic 700 ${Math.min(W * 0.038, 58 * s)}px XmasFont, Georgia, serif`; ctx.fillText('at Bulk Water Transport', W / 2, H * 0.575);
       ctx.restore();
-      { const L3 = [logo_blue, logo_green, logo_milk], lw = Math.min(W * 0.27, 430 * s), cy3 = H * 0.8;            // the three company logos, spread out side by side
+      { const L3 = [logo_blue, logo_green, logo_milk], lh = Math.min(W * 0.052, 82 * s), cy3 = H * 0.8;            // the three company logos, spread out side by side
         ctx.save(); ctx.globalAlpha = q; ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 16 * s;
-        L3.forEach((im, i) => { if (!(im.complete && im.naturalWidth)) return; const lh = lw * im.naturalHeight / im.naturalWidth, cx3 = W * (0.19 + i * 0.31), pad = 14 * s;
+        L3.forEach((im, i) => { if (!(im.complete && im.naturalWidth)) return; const lw = lh * im.naturalWidth / im.naturalHeight, cx3 = W * (0.19 + i * 0.31), pad = 14 * s;
           ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(cx3 - lw / 2 - pad, cy3 - lh / 2 - pad, lw + pad * 2, lh + pad * 2, 14 * s); ctx.fill(); ctx.shadowColor = 'transparent'; ctx.drawImage(im, cx3 - lw / 2, cy3 - lh / 2, lw, lh); ctx.shadowColor = 'rgba(0,0,0,.45)'; });
         ctx.restore(); }
     }
