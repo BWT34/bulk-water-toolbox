@@ -1996,21 +1996,6 @@
     txt('0508 GET H2O', 1818, 648, '14px Arial, sans-serif', '#566'); txt('0508 438 426', 1818, 662, '14px Arial, sans-serif', '#566');
     ctx.restore();                                                  // back to the truck's own units (rear at x = 0, front at x = 600)
 
-    // loose hose: some of it never got wound back onto the reel, so it trails out behind and flaps about (more in a gust)
-    {
-      const N = 14, step = 5.6, fl = 3 + windAmt * 11, pts = [];
-      for (let i = 0; i <= N; i++) {
-        const u = i / N;
-        pts.push([6 - i * step + Math.sin(t * 0.0045 + i * 0.5) * fl * u * 0.5,
-                  -134 + 38 * u * u + Math.sin(t * 0.006 + i * 0.75) * fl * u + (windAmt * -10 * u)]);
-      }
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.strokeStyle = '#7a2a0c'; ctx.lineWidth = 9.4; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
-      ctx.strokeStyle = '#e0501e'; ctx.lineWidth = 6.6; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
-      const [ex, ey] = pts[N], [px, py] = pts[N - 1], an = Math.atan2(ey - py, ex - px);          // the silver hose end
-      ctx.save(); ctx.translate(ex, ey); ctx.rotate(an); ctx.fillStyle = '#b5bec8'; ctx.beginPath(); ctx.roundRect(-2, -5, 12, 10, 2); ctx.fill(); ctx.restore();
-    }
-
     // driver behind the side window
     const win = [[518, -176], [562, -176], [578, -135], [518, -128]];
     drawDriver(t, night, { dx: 70, dy: -17, clip: win.map(([x, y]) => [x - 70, y + 17]), cap: '#1f6b32', shirt: '#2a8a3a', amt: milkWave, ph: 0.9, skin: '#e0a98a', skinD: '#c48766', female: milkFemale, hair: milkHair });
