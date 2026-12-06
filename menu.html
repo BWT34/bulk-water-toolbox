@@ -1,36 +1,659 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Driver Forms – grouped menu mockup</title>
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0d1f2d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Bulk Water Toolbox</title>
+
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Segoe UI,Arial,sans-serif;color:#fff;background:linear-gradient(160deg,#2c3a33,#1b262b 60%,#2a3a2a);padding:16px}
-.wrap{max-width:760px;margin:0 auto}
-.bar{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:22px;padding:12px;text-align:center;font-weight:700;margin-bottom:12px;backdrop-filter:blur(8px)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.tile{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:22px;padding:14px 8px;text-align:center;font-weight:700;font-size:14px;backdrop-filter:blur(8px);cursor:pointer}
-.ic{width:60px;height:60px;border-radius:15px;margin:0 auto 8px;display:grid;place-items:center;font-size:28px;box-shadow:0 4px 10px rgba(0,0,0,.4)}
-.grp{margin-bottom:12px}
-.head{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);border-radius:22px;padding:12px 16px;cursor:pointer;user-select:none}
-.head .ic{margin:0;width:52px;height:52px;font-size:24px}
-.head b{font-size:17px;flex:1}.head small{display:block;font-weight:400;opacity:.75;font-size:12px}
-.cnt{background:rgba(255,255,255,.22);border-radius:99px;padding:2px 10px;font-size:13px}
-.chev{transition:.2s;font-size:20px}.grp.open .chev{transform:rotate(180deg)}
-.body{display:none;margin-top:10px}.grp.open .body{display:grid}
-.grp.open .head{border-color:var(--c)}
-.note{opacity:.7;font-size:12px;text-align:center;margin-top:14px}
-@media(max-width:480px){.grid{gap:8px}.tile{font-size:12px}}
-</style></head><body><div class="wrap">
-<div class="bar">Driver Forms</div>
-<div class="grid" style="margin-bottom:12px"><div class="tile" style="grid-column:1/-1"><div class="ic" style="background:#2f4a4a">◀</div>Main Page</div></div>
-<div id="g"></div>
-<div class="note">Mockup: tap a group to open or close it. Real tiles would use your existing icons.</div>
+body {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: -apple-system, Arial, sans-serif;
+    min-height: 100vh;
+    color: white;
+    position: relative;
+}
+
+/* Fixed backdrop layer — stays pinned behind everything while the
+   content scrolls normally on top of it. More reliable across mobile
+   browsers than background-attachment:fixed, which many phones either
+   ignore or render with visible jank/dragging.  */
+.bg-fixed {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    z-index: -1;
+
+    background: 
+        linear-gradient(rgba(0,50,50,0.45), rgba(0,30,30,0.60)),
+        url('trucks.jpg');
+
+    background-size: cover;
+    background-position: center top;
+    background-repeat: no-repeat;
+}
+
+/* HEADER */
+.header {
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 24px;
+
+    margin: 12px;
+    padding: 12px;
+
+    text-align: center;
+}
+
+.header img {
+    display: block;
+    margin: 0 auto;
+
+    width: 100%;
+    max-width: 900px;
+
+    height: auto;
+}
+
+@media (max-width: 768px) {
+    .header img {
+        width: 80%;
+        max-width: 350px;
+    }
+}
+/* TITLE BAR */
+.title {
+    text-align: center;
+
+    margin: 0 12px 12px 12px;
+    padding: 14px;
+
+    font-size: 18px;
+    font-weight: 600;
+
+    background: rgba(255,255,255,0.12);
+
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+
+    border: 1px solid rgba(255,255,255,0.15);
+
+    border-radius: 24px;
+
+    box-shadow:
+        0 8px 32px rgba(0,0,0,0.25);
+
+    color: white;
+}
+
+/* GRID */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+    padding: 15px;
+}
+
+/* CARD BUTTONS */
+.card {
+    background: rgba(255,255,255,0.18);
+
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+
+    border: 1px solid rgba(255,255,255,0.18);
+
+    border-radius: 24px;
+
+    padding: 25px 15px;
+
+    text-align: center;
+    text-decoration: none;
+    color: white;
+
+    font-size: 16px;
+    font-weight: 600;
+
+    box-shadow:
+        0 8px 32px rgba(0,0,0,0.30);
+
+    transition: all 0.25s ease;
+}
+
+.card:hover {
+    transform: translateY(-4px);
+    background: rgba(255,255,255,0.18);
+}
+
+.card:active {
+    transform: scale(0.97);
+}
+
+.icon {
+    font-size: 42px;
+    margin-bottom: 12px;
+}
+
+/* Colour icon images - change these two numbers to resize every icon */
+.icon img {
+    width: 88px;
+    height: 88px;
+}
+
+@media (max-width: 768px) {
+    .icon img {
+        width: 72px;
+        height: 72px;
+    }
+}
+.notice-overlay{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+
+    background:rgba(0,0,0,0.8);
+
+    display:flex;
+    justify-content:center;
+    align-items:center;
+
+    z-index:9999;
+}
+
+.notice-box{
+    background:white;
+    color:black;
+
+    width:90%;
+    max-width:700px;
+
+    padding:20px;
+
+    border-radius:20px;
+
+    text-align:center;
+}    
+
+/* ---- Logo: glossy shine sweep ---- */
+.header .logo {
+    position: relative;
+    display: block;
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+    border-radius: 0;
+    overflow: hidden;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.40), 0 0 30px rgba(255,255,255,0.30);
+}
+.header .logo img {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    margin: 0;
+    animation: none;
+    filter: none;
+}
+.header .logo::after {
+    content: "";
+    position: absolute;
+    top: -20%;
+    bottom: -20%;
+    width: 22%;
+    left: -40%;
+    transform: skewX(-20deg);
+    background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.75), rgba(255,255,255,0));
+    animation: logoShine 6s ease-in-out infinite;
+    pointer-events: none;
+}
+@keyframes logoShine {
+    0%        { left: -40%; }
+    35%, 100% { left: 140%; }
+}
+@media (max-width: 768px) {
+    .header .logo { width: 80%; max-width: 350px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .header .logo::after { animation: none; display: none; }
+}
+
+/* ---- Raised plaque edge + gloss ---- */
+.header .logo {
+    box-shadow:
+        0 1px 0 rgba(255,255,255,0.9) inset,
+        0 2px 0 #cbd5e1,
+        0 4px 0 #94a3b8,
+        0 6px 0 #64748b,
+        0 14px 24px rgba(0,0,0,0.45),
+        0 0 30px rgba(255,255,255,0.25);
+}
+.header .logo::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(160deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 40%);
+    pointer-events: none;
+    z-index: 1;
+}
+.header .logo::after { z-index: 2; }
+
+/* ---- Tile / icon lift + soft shadow ---- */
+.icon img {
+    transition: transform 0.25s ease, filter 0.25s ease;
+    filter: drop-shadow(0 3px 5px rgba(0,0,0,0.30));
+}
+.card {
+    transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+}
+@media (hover: hover) {
+    .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 16px 40px rgba(0,0,0,0.40);
+    }
+    .card:hover .icon img {
+        transform: translateY(-3px) scale(1.07);
+        filter: drop-shadow(0 10px 12px rgba(0,0,0,0.45));
+    }
+}
+.card:active {
+    transform: scale(0.97);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+}
+.card:active .icon img {
+    transform: translateY(-3px) scale(1.07);
+    filter: drop-shadow(0 10px 12px rgba(0,0,0,0.45));
+}
+
+/* ---- Tap feedback (used on phones, where there is no hover) ---- */
+.card.pressed {
+    transform: translateY(-5px) scale(1.04);
+    box-shadow: 0 18px 44px rgba(0,0,0,0.45);
+    background: rgba(255,255,255,0.26);
+}
+.card.pressed .icon img {
+    transform: translateY(-6px) scale(1.4);
+    filter: drop-shadow(0 12px 14px rgba(0,0,0,0.50));
+}
+
+/* ---- New logo: no box, shine only on the logo shapes ---- */
+.header .logo {
+    box-shadow: none;
+    overflow: visible;
+    border-radius: 0;
+    max-width: 560px;
+    filter: drop-shadow(0 3px 6px rgba(0,0,0,0.45));
+}
+.header .logo::before { display: none; }
+.header .logo::after {
+    inset: 0;
+    top: 0; bottom: 0; left: 0; right: 0;
+    width: auto;
+    transform: none;
+    background: linear-gradient(105deg, rgba(255,255,255,0) 40%, rgba(255,255,255,0.95) 50%, rgba(255,255,255,0) 60%);
+    background-size: 250% 100%;
+    background-position: 150% 0;
+    background-repeat: no-repeat;
+    -webkit-mask-image: url('BWT-logo-on-dark.svg');
+    mask-image: url('BWT-logo-on-dark.svg');
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    animation: logoShine2 6s ease-in-out infinite;
+}
+@keyframes logoShine2 {
+    0%        { background-position: 150% 0; }
+    35%, 100% { background-position: -50% 0; }
+}
+@media (max-width: 768px) {
+    .header .logo { width: 80%; max-width: 320px; }
+}
+
+/* ---- Desktop: keep the menu to 3/4 of the screen, centred ---- */
+@media (min-width: 900px) {
+    .header, .title, .grid {
+        width: 60%;
+        max-width: 1500px;
+        margin-left: auto;
+        margin-right: auto;
+        box-sizing: border-box;
+    }
+    .grid {
+        padding-left: 0;
+        padding-right: 0;
+    }
+}
+
+/* ---- Collapsible groups ---- */
+.group { margin: 0 12px 12px 12px; }
+.group-head {
+    display: flex; align-items: center; gap: 14px; width: 100%;
+    padding: 12px 16px; font: inherit; color: white; text-align: left; cursor: pointer;
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255,255,255,0.22); border-radius: 24px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.30);
+    transition: background 0.25s ease, transform 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+.group-head:active { transform: scale(0.98); }
+.group-head img { width: 52px; height: 52px; flex: none; filter: drop-shadow(0 3px 5px rgba(0,0,0,0.30)); }
+.group-text { flex: 1; font-size: 17px; line-height: 1.25; }
+.group-text b { display: block; font-weight: 700; }
+.group-text small { display: block; font-size: 12px; font-weight: 400; opacity: 0.75; }
+.group-count { background: rgba(255,255,255,0.22); border-radius: 99px; padding: 2px 10px; font-size: 13px; font-weight: 600; }
+.group-chev { font-size: 22px; line-height: 1; transition: transform 0.25s ease; }
+.group.open .group-chev { transform: rotate(180deg); }
+.group.open .group-head { background: rgba(255,255,255,0.22); }
+.group-body { display: none; padding: 12px 0 0 0; }
+.group.open .group-body { display: grid; }
+.top-grid { padding-bottom: 12px; }
+@media (min-width: 900px) {
+    .group { width: 60%; max-width: 1500px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- Fixed background layer — stays pinned in place while everything
+     else below scrolls normally over the top of it -->
+<div class="bg-fixed"></div>
+
+<!-- LOGO -->
+<div class="header">
+    <!-- Replace src with where you upload your logo -->
+    <span class="logo"><img src="BWT-logo-on-dark.svg" alt="Bulk Water Transport Ltd"></span>
 </div>
+
+<div class="title">
+    Driver Forms
+</div>
+
+<div class="grid top-grid">
+    <a class="card" href="index.html" style="grid-column:1 / -1;">
+        <div class="icon"><img src="icons/back-to-main-page.svg" width="56" height="56" alt="" style="display:block;margin:0 auto;"></div>
+        Main Page
+    </a>
+</div>
+
+<!-- GROUP: Start of shift -->
+<div class="group open" data-group="start">
+    <button type="button" class="group-head" aria-expanded="true">
+        <img src="icons/daily-safety-briefing.svg" alt="" width="52" height="52">
+        <span class="group-text"><b>Start of shift</b><small>Do these every shift</small></span>
+        <span class="group-count">3</span>
+        <span class="group-chev" aria-hidden="true">&#8964;</span>
+    </button>
+    <div class="grid group-body">
+    <a class="card" href="#" onclick="showSafetyPopup('https://www.cognitoforms.com/BulkWaterTransportLtd/BulkWaterRemoteDailySafetyBriefing')">
+        <div class="icon"><img src="icons/daily-safety-briefing.svg" width="56" height="56" alt="" style="display:block;margin:0 auto;"></div>
+        Daily Safety Briefing
+    </a>
+    <a class="card" href="https://www.cognitoforms.com/bulkwatertransportltd/vehicleprestartcheck">
+        <div class="icon"><img src="icons/vehicle-prestart.svg" width="56" height="56" alt="" style="display:block;margin:0 auto;"></div>
+        Vehicle Pre-Start
+    </a>
+    <a class="card" href="https://www.cognitoforms.com/BulkWaterTransportLtd/ResultsBWTToolboxMeeting">
+        <div class="icon"><img src="icons/toolbox-meeting.svg" width="56" height="56" alt="" style="display:block;margin:0 auto;"></div>
+        ToolBox Meeting
+    </a>
+    </div>
+</div>
+
+<!-- GROUP: Deliveries -->
+<div class="group" data-group="deliveries">
+    <button type="button" class="group-head" aria-expanded="false">
+        <img src="icons/daily-service-delivery.svg" alt="" width="52" height="52">
+        <span class="group-text"><b>Deliveries</b><small>Jobs, consignments, tank checks</small></span>
+        <span class="group-count">3</span>
+        <span class="group-chev" aria-hidden="true">&#8964;</span>
+    </button>
+    <div class="grid group-body">
+    <a class="card" href="daily-service-delivery.html">
+        <div class="icon"><img src="icons/daily-service-delivery.svg" width="56" height="56" alt="" style="display:block;margin:0 auto;"></div>
+        Daily Services Delivery
+    </a>
+    <a class="card" href="https://www.cognitoforms.com/bulkwatertransportltd/WheyConsignmentNote">
+        <div class="icon"><img src="icons/whey-consignment-note.svg" width="56" height="56" alt="" style="display:block;margin:0 auto;"></div>
+        Whey Consignment
+    </a>
+    <a class="card" href="https://www.cognitoforms.com/bulkwatertransportltd/potablewaterstoragetankinspectionform">
+        <div class="icon"><img src="icons/potable-tank-inspection.svg" width="56" height="56" alt="" style="display:block;margin:0 auto;"></div>
+        Potable Water Tank Inspection Form
+    </a>
+    </div>
+</div>
+
+<!-- GROUP: Towers and hydrants -->
+<div class="group" data-group="towers">
+    <button type="button" class="group-head" aria-expanded="false">
+        <img src="icons/tower-services.svg" alt="" width="52" height="52">
+        <span class="group-text"><b>Towers and hydrants</b><small>Tower services and hydrant lists</small></span>
+        <span class="group-count">3</span>
+        <span class="group-chev" aria-hidden="true">&#8964;</span>
+    </button>
+    <div class="grid group-body">
+    <a class="card" href="https://www.cognitoforms.com/BulkWaterTransportLtd/TowerServices">
+        <div class="icon"><img src="icons/tower-services.svg" width="56" height="56" alt="" style="display:block;margin:0 auto;"></div>
+        Tower Services
+    </a>
+    <a class="card" href="https://www.cognitoforms.com/BulkWaterTransportLtd/TowersDriverHandoverConfirmation">
+        <div class="icon"><img src="icons/tower-driver-handover.svg" width="56" height="56" alt="" style="display:block;margin:0 auto;"></div>
+        Towers - Driver Handover
+    </a>
+    <a class="card" href="https://www.cognitoforms.com/bulkwatertransportltd/tiakiwaihydrantlists">
+        <div class="icon"><img src="icons/standpipe-tile.svg" width="56" height="56" alt="" style="display:block;margin:0 auto;"></div>
+        Tiaki Wai - Hydrant List BWT
+    </a>
+    </div>
+</div>
+
+<!-- GROUP: Safety and incidents -->
+<div class="group" data-group="safety">
+    <button type="button" class="group-head" aria-expanded="false">
+        <img src="icons/fatigue-assessment.svg" alt="" width="52" height="52">
+        <span class="group-text"><b>Safety and incidents</b><small>Fatigue, breakdowns, ride-alongs</small></span>
+        <span class="group-count">3</span>
+        <span class="group-chev" aria-hidden="true">&#8964;</span>
+    </button>
+    <div class="grid group-body">
+    <a class="card" href="https://www.cognitoforms.com/bulkwatertransportltd/emergencyresponsefatigueassessment">
+        <div class="icon"><img src="icons/fatigue-assessment.svg" width="56" height="56" alt="" style="display:block;margin:0 auto;"></div>
+        Emergency Response - Fatigue Assessment
+    </a>
+    <a class="card" href="#" onclick="showSafetyPopup('https://www.cognitoforms.com/BulkWaterTransportLtd/TruckBreakdownReportDriver')">
+        <div class="icon"><img src="icons/truck-breakdown-form.svg" width="56" height="56" alt="" style="display:block;margin:0 auto;"></div>
+        Truck Breakdown Form
+    </a>
+    <a class="card" href="https://www.cognitoforms.com/bulkwatertransportltd/BWTNonEmployeePassengerRideAlongAuthorizationInductionForm">
+        <div class="icon"><img src="icons/passenger-ride-along.svg" width="56" height="56" alt="" style="display:block;margin:0 auto;"></div>
+        Passenger Ride Along Request
+    </a>
+    </div>
+</div>
+
+<!-- GROUP: Info and resources -->
+<div class="group" data-group="info">
+    <button type="button" class="group-head" aria-expanded="false">
+        <img src="icons/training-resources.svg" alt="" width="52" height="52">
+        <span class="group-text"><b>Info and resources</b><small>Traffic, training, vehicle hire</small></span>
+        <span class="group-count">3</span>
+        <span class="group-chev" aria-hidden="true">&#8964;</span>
+    </button>
+    <div class="grid group-body">
+    <a class="card" href="traffic.html">
+        <div class="icon"><img src="icons/regional-traffic-alerts.svg" width="56" height="56" alt="" style="display:block;margin:0 auto;"></div>
+        Regional Traffic Alerts
+    </a>
+    <a class="card" href="Training.html">
+        <div class="icon"><img src="icons/training-resources.svg" width="56" height="56" alt="" style="display:block;margin:0 auto;"></div>
+        Training Resources
+    </a>
+    <a class="card" href="Hire_Agreements.html">
+        <div class="icon"><img src="icons/vehicle-hire-forms.svg" width="56" height="56" alt="" style="display:block;margin:0 auto;"></div>
+        Vehicle Hire Forms
+    </a>
+    </div>
+</div>
+
+<!-- TRUCK BREAKDOWN SAFETY POPUP -->
+
+<div id="truckPopup" class="notice-overlay" style="display:none;">
+
+    <div class="notice-box">
+
+        <h2>🚰 Weekly Environmental Safety Focus</h2>
+
+        <img id="safetyFocusImage"
+             style="max-width:100%; max-height:500px; border-radius:10px;">
+
+        <br><br>
+
+        <button onclick="continueToDestination()">
+            Continue
+        </button>
+
+        <button onclick="closeTruckPopup()">
+            Close
+        </button>
+    </div>
+
+</div>
+    <script>
+
+// ---- Random safety image ----
+// Add a new filename to this array for each image you upload to the
+// repo. A random one is picked every time someone opens the popup.
+const SAFETY_IMAGES = [
+    'Spill Prevention.jpg',
+    'Fall Prevention.jpg',
+    'night driving safety.jpg',
+    'safety alert.jpg',
+    'High Pressure.jpg',
+    'Tight Sites.jpg',
+    'safe reversing.jpg',
+    'Fight Fatigue.jpg',
+    'Check Sites.jpg',
+];
+
+function getRandomSafetyImage() {
+    const randomIndex = Math.floor(Math.random() * SAFETY_IMAGES.length);
+    return SAFETY_IMAGES[randomIndex];
+}
+
+// Remembers which form to open once someone clicks "Continue" — set
+// fresh each time the popup is opened, by whichever card triggered it.
+let pendingDestinationUrl = null;
+
+// Call this from any card: onclick="showSafetyPopup('https://...')"
+// Works for any destination — Truck Breakdown, Daily Safety Briefing,
+// or any future form you want gated behind the safety reminder.
+function showSafetyPopup(destinationUrl) {
+
+    pendingDestinationUrl = destinationUrl;
+
+    const filename = getRandomSafetyImage();
+    document.getElementById('safetyFocusImage').src = encodeURI(filename);
+
+    document.getElementById("truckPopup").style.display = "flex";
+}
+
+function closeTruckPopup() {
+    document.getElementById("truckPopup").style.display = "none";
+    pendingDestinationUrl = null;
+}
+
+function continueToDestination() {
+
+    if (pendingDestinationUrl) {
+        window.location.href = pendingDestinationUrl;
+    }
+
+    closeTruckPopup();
+}
+
+</script>
+
 <script>
-const G=[
-["Start of shift","Do these every shift","#d0405a","📋",true,[["Vehicle Pre-Start","#6a9a10","🚚"],["Daily Safety Briefing","#d0405a","🦺"],["ToolBox Meeting","#6c63e6","🧰"]]],
-["Deliveries","Jobs and consignments","#4aa8a0","💧",false,[["Daily Services Delivery","#4aa8a0","🚛"],["Whey Consignment","#b84ad0","🥛"],["Potable Water Tank Inspection","#3b82d6","🛢"]]],
-["Towers and hydrants","Tower services and hydrant lists","#e8920c","🗼",true,[["Tower Services","#e8920c","🗼"],["Towers - Driver Handover","#e8920c","🔁"],["Tiaki Wai - Hydrant List BWT","#3b82d6","🚰"]]],
-["Safety and incidents","Fatigue, breakdowns, rides","#8a3ad6","⚠️",false,[["Emergency Response - Fatigue Assessment","#8a3ad6","😴"],["Truck Breakdown Form","#6b625c","🔧"],["Passenger Ride Along Request","#b8860b","🧑‍🤝‍🧑"]]],
-["Info and resources","Traffic, training, hire","#2e9e6a","📚",false,[["Regional Traffic Alerts","#c0392b","🚧"],["Training Resources","#2e9e6a","📚"],["Vehicle Hire Forms","#e07818","📝"]]]];
-const g=document.getElementById('g');
-G.forEach(([t,s,c,i,o,items])=>{const d=document.createElement('div');d.className='grp'+(o?' open':'');d.style.setProperty('--c',c);
-d.innerHTML=`<div class="head"><div class="ic" style="background:${c}">${i}</div><b>${t}<small>${s}</small></b><span class="cnt">${items.length}</span><span class="chev">⌄</span></div><div class="body grid">${items.map(([n,col,ic])=>`<div class="tile"><div class="ic" style="background:${col}">${ic}</div>${n}</div>`).join('')}</div>`;
-d.querySelector('.head').onclick=()=>d.classList.toggle('open');g.appendChild(d)});
-</script></body></html>
+// Fix white bands after pressing Back: re-layout when restored from cache
+window.addEventListener('pageshow', function (e) {
+    if (e.persisted) {
+        document.body.style.display = 'none';
+        document.body.offsetHeight;
+        document.body.style.display = '';
+    }
+});
+</script>
+
+<script>
+// Lets the press effect show on iPhones
+document.addEventListener('touchstart', function(){}, {passive:true});
+</script>
+
+<script>
+// Tap feedback: show the pop for a moment, then open the page.
+(function () {
+    var DELAY = 250; // milliseconds - raise or lower to taste
+    var busy = false;
+    document.querySelectorAll('a.card').forEach(function (card) {
+        card.addEventListener('click', function (e) {
+            var href = card.getAttribute('href');
+            if (!href || href === '#' || card.hasAttribute('onclick')) return;
+            if (card.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey) return;
+            e.preventDefault();
+            if (busy) return;
+            busy = true;
+            card.classList.add('pressed');
+            setTimeout(function () { window.location.href = href; }, DELAY);
+        });
+    });
+    // Reset if the page is restored with the Back button
+    window.addEventListener('pageshow', function () {
+        busy = false;
+        document.querySelectorAll('.card.pressed').forEach(function (c) { c.classList.remove('pressed'); });
+    });
+})();
+</script>
+
+<script>
+// Collapsible groups: tap a header to open/close. Remembers each group's state on this device.
+(function () {
+    var KEY = 'bwtMenuGroups';
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+    document.querySelectorAll('.group').forEach(function (g) {
+        var id = g.getAttribute('data-group'), head = g.querySelector('.group-head');
+        if (saved[id] === true || saved[id] === false) {
+            g.classList.toggle('open', saved[id]);
+            head.setAttribute('aria-expanded', saved[id] ? 'true' : 'false');
+        }
+        head.addEventListener('click', function () {
+            var open = g.classList.toggle('open');
+            head.setAttribute('aria-expanded', open ? 'true' : 'false');
+            saved[id] = open;
+            try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+        });
+    });
+})();
+</script>
+</body>
+</html>
