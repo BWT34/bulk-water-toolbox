@@ -396,8 +396,8 @@ body {
 </div>
 
 <!-- GROUP: Start of shift -->
-<div class="group open" data-group="start">
-    <button type="button" class="group-head" aria-expanded="true">
+<div class="group" data-group="start">
+    <button type="button" class="group-head" aria-expanded="false">
         <img src="icons/daily-safety-briefing.svg" alt="" width="52" height="52">
         <span class="group-text"><b>Start of shift</b><small>Do these every shift</small></span>
         <span class="group-count">3</span>
@@ -635,22 +635,28 @@ document.addEventListener('touchstart', function(){}, {passive:true});
 </script>
 
 <script>
-// Collapsible groups: tap a header to open/close. Remembers each group's state on this device.
+// Collapsible groups (accordion): only one group is open at a time.
+// Tap a header to open it (any other open group closes); tap again to close it.
+// Every group starts closed each time the menu is opened.
 (function () {
-    var KEY = 'bwtMenuGroups';
-    var saved = {};
-    try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
-    document.querySelectorAll('.group').forEach(function (g) {
-        var id = g.getAttribute('data-group'), head = g.querySelector('.group-head');
-        if (saved[id] === true || saved[id] === false) {
-            g.classList.toggle('open', saved[id]);
-            head.setAttribute('aria-expanded', saved[id] ? 'true' : 'false');
-        }
-        head.addEventListener('click', function () {
-            var open = g.classList.toggle('open');
-            head.setAttribute('aria-expanded', open ? 'true' : 'false');
-            saved[id] = open;
-            try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+    var groups = Array.prototype.slice.call(document.querySelectorAll('.group'));
+
+    function setOpen(g, open) {
+        g.classList.toggle('open', open);
+        g.querySelector('.group-head').setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    window.addEventListener('pageshow', function (e) {
+        if (e.persisted) { groups.forEach(function (g) { setOpen(g, false); }); }
+    });
+
+    groups.forEach(function (g) {
+        g.querySelector('.group-head').addEventListener('click', function () {
+            var willOpen = !g.classList.contains('open');
+            groups.forEach(function (o) { setOpen(o, o === g && willOpen); });
+            if (willOpen) {
+                setTimeout(function () { g.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+            }
         });
     });
 })();
