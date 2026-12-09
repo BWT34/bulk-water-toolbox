@@ -482,6 +482,16 @@ body.ios-leaving .header, body.ios-leaving .title, body.ios-leaving .group, body
 .ios-dots i { width: 9px; height: 9px; border-radius: 50%; background: #5fc4ff; animation: iosDot 0.8s ease-in-out infinite alternate; }
 .ios-dots i:nth-child(2) { animation-delay: 0.15s; } .ios-dots i:nth-child(3) { animation-delay: 0.3s; }
 @keyframes iosDot { from { opacity: 0.25; transform: scale(0.7); } to { opacity: 1; transform: scale(1); } }
+    
+    /* ---- Dim the other groups while one is open ---- */
+.group {
+    transition: opacity 0.3s ease, filter 0.3s ease;
+}
+body:not(.ios-leaving):has(.group.open) .group:not(.open),
+body:not(.ios-leaving):has(.group.open) .top-grid {
+    opacity: 0.45;
+    filter: saturate(0.6);
+}
 </style>
 </head>
 
