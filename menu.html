@@ -498,6 +498,21 @@ body:not(.ios-leaving):has(.group.open) .top-grid {
     opacity: 0.45;
     filter: saturate(0.6);
 }
+
+    /* ---- Make the open group's sub tiles stand out ---- */
+.group.open .group-body .card {
+    background: rgba(255,255,255,0.30);                         /* more solid glass */
+    border: 1px solid rgba(255,255,255,0.55);                   /* brighter edge */
+    box-shadow: inset 5px 0 0 #5fc4ff,                          /* blue accent bar down the left edge */
+                0 8px 28px rgba(0,0,0,0.45);                    /* stronger drop shadow */
+    text-shadow: 0 1px 3px rgba(0,0,0,0.55);                    /* crisper text */
+}
+
+/* Darken and soften the background photo while a group is open, so the tiles pop */
+.bg-fixed { transition: filter 0.3s ease; }
+body:has(.group.open) .bg-fixed {
+    filter: brightness(0.6) blur(2px);
+}
 </style>
 </head>
 
