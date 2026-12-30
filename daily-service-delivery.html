@@ -44,6 +44,42 @@ body {
     background: rgba(255,255,255,0.35);
 }
 
+/* Same look as the Back button, but on the right */
+.pins-button {
+    left: auto;
+    right: 20px;
+    font-family: inherit;
+    font-size: 16px;
+    line-height: normal;
+    cursor: pointer;
+}
+
+/* Hydrant PIN pop-up (sits above the Back button) */
+.pins-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100001;
+    overflow: auto;
+    background: #D7FDFF;
+    padding: 80px 12px 20px;
+}
+
+.pins-overlay img {
+    display: block;
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+    cursor: zoom-in;
+}
+
+.pins-overlay img.zoomed {
+    width: 220%;
+    max-width: none;
+    margin: 0;
+    cursor: zoom-out;
+}
+
 .form-wrap {
     max-width: 900px;
     width: 100%;
@@ -72,11 +108,35 @@ body {
 
 <a class="back-link" href="secondary.html" onclick="if(window.history.length > 1){ history.back(); return false; }">← Back</a>
 
+<button type="button" class="back-link pins-button" onclick="openPins()">Hydrant PINs</button>
+
 <div class="form-wrap">
 <!-- CognitoForms seamless embed — renders the Daily Service Delivery
      Sheet form directly here -->
 <script src="https://www.cognitoforms.com/f/seamless.js" data-key="x8kTpqMjnE6DLzGvDRt_qg" data-form="47"></script>
 </div>
+
+<!-- HYDRANT PIN POP-UP -->
+<div id="pinsPopup" class="pins-overlay">
+    <button type="button" class="back-link pins-button" onclick="closePins()">← Back</button>
+    <img id="pinsImage" alt="Hydrant locations and PIN numbers" onclick="this.classList.toggle('zoomed')">
+</div>
+
+<script>
+// Change this if your PNG has a different name
+var PINS_IMAGE = 'hydrant-pins.png';
+
+function openPins() {
+    var img = document.getElementById('pinsImage');
+    img.src = PINS_IMAGE;
+    img.classList.remove('zoomed');
+    document.getElementById('pinsPopup').style.display = 'block';
+}
+
+function closePins() {
+    document.getElementById('pinsPopup').style.display = 'none';
+}
+</script>
 
 <!-- FAF distance calculator — reads Start Location and Address once
      they appear above, calculates driving distance via Google, and
